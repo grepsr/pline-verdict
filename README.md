@@ -43,20 +43,20 @@ from pline_verdict import check_scrape_validity
 
 result = check_scrape_validity(status=response.status_code, html=response.text)
 if not result.is_win:
-    print(result.is_blocked, result.is_js_shell)  # do not store or parse this response
+    print(result.is_blocked, result.is_js_shell)  # not the page you intend to use
 ```
 
 JavaScript:
 
 ```js
-import { checkScrapeValidity } from '@pline/pline-verdict';
+import { checkScrapeValidity } from "@pline/pline-verdict";
 
 const result = checkScrapeValidity({
   status: response.status,
   html: await response.text(),
 });
 if (!result.isWin) {
-  console.log(result.isBlocked, result.isJsShell); // do not store or parse this response
+  console.log(result.isBlocked, result.isJsShell); // not the page you intend to use
 }
 ```
 
