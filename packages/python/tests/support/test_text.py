@@ -1,12 +1,18 @@
 # The string helpers in support/text.py.
 from __future__ import annotations
 
+import sys
+
+import regex
+
 from pline_verdict.support.text import (
+    UNICODE_WHITESPACE,
     ascii_lowercase,
     count_occurrences,
     find_ascii_case_insensitive,
     is_blank,
     lowercase_words,
+    non_ascii_whitespace_bytes_saved,
     trim_whitespace,
     trim_whitespace_start,
     truncate_to_chars,
@@ -97,3 +103,17 @@ class TestVisibleTextLen:
 
     def test_counts_an_astral_character_once(self) -> None:
         assert visible_text_len("<p>\U0001f600\U0001f600</p>") == 2
+
+
+class TestWhitespaceSet:
+    def test_the_spelled_out_set_is_exactly_unicode_white_space(self) -> None:
+        # `str.strip` needs the characters written out; everything else uses the
+        # property. This keeps the two from drifting apart.
+        white_space = regex.compile(r"\p{White_Space}")
+        from_property = {chr(cp) for cp in range(sys.maxunicode + 1) if white_space.match(chr(cp))}
+        assert set(UNICODE_WHITESPACE) == from_property
+        assert len(UNICODE_WHITESPACE) == len(from_property)
+
+    def test_counts_the_bytes_saved_by_non_ascii_whitespace_only(self) -> None:
+        # U+00A0 is two UTF-8 bytes and U+3000 three; ASCII whitespace saves nothing.
+        assert non_ascii_whitespace_bytes_saved("a\u00a0b\u3000c d\te") == 1 + 2

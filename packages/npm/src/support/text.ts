@@ -4,21 +4,14 @@
 // those (UTF-16 lengths, a whitespace set with U+FEFF but without U+0085, Unicode case
 // folding), so thresholds would drift on non-ASCII pages if the built-ins were used.
 
-/** The Unicode `White_Space` code points. */
-const UNICODE_WHITESPACE =
-  '\t\n\v\f\r \u0085\u00a0\u1680' +
-  '\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a' +
-  '\u2028\u2029\u202f\u205f\u3000';
-const WHITESPACE_CODE_UNITS = new Set(Array.from(UNICODE_WHITESPACE, (char) => char.charCodeAt(0)));
+/** Unicode `White_Space`, as the inside of a regex character class (`u` or `v` flag). */
+export const WHITESPACE_CLASS = String.raw`\p{White_Space}`;
 
-/** The `White_Space` code points as the inside of a regex character class. */
-export const WHITESPACE_CLASS =
-  '\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000';
-
-const WHITESPACE_RUN = new RegExp(`[${WHITESPACE_CLASS}]+`);
-const NON_ASCII_WHITESPACE = /[\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/g;
+const WHITESPACE_RUN = /\p{White_Space}+/u;
+const NON_ASCII_WHITESPACE = /[\p{White_Space}--\p{ASCII}]/gv;
+/** One Unicode `White_Space` character. */
+const WHITESPACE_CHARACTER = /\p{White_Space}/u;
 const ASCII_UPPERCASE_RUN = /[A-Z]+/g;
-const REGEX_SPECIAL_CHARACTER = /[.*+?^${}()|[\]\\]/g;
 // A word character: Unicode Alphabetic, or Numeric (Nd, Nl, No).
 const NON_ALPHANUMERIC_RUN = /[^\p{Alphabetic}\p{Nd}\p{Nl}\p{No}]+/u;
 const CLOSED_TAG = /<[^>]*>/g;
@@ -26,7 +19,8 @@ const CLOSED_TAG = /<[^>]*>/g;
 const HIDDEN_BLOCK = /<(script|style|noscript|template|svg)[\s\S]*?(?:<\/\1>|$)/g;
 
 function isWhitespaceAt(text: string, index: number): boolean {
-  return WHITESPACE_CODE_UNITS.has(text.charCodeAt(index));
+  // Every White_Space character is in the Basic Multilingual Plane, so one code unit is enough.
+  return WHITESPACE_CHARACTER.test(text.charAt(index));
 }
 
 /** The length of `text` in UTF-8 bytes. */
@@ -100,11 +94,7 @@ export function indexOfAsciiCaseInsensitive(
   needle: string,
   fromIndex = 0,
 ): number {
-  // Without the `u` flag, `i` never matches a non-ASCII character to an ASCII one
-  // (`\u017f` is not `s`, the Kelvin sign is not `k`), so this is ASCII-only.
-  const pattern = new RegExp(needle.replace(REGEX_SPECIAL_CHARACTER, '\\$&'), 'gi');
-  pattern.lastIndex = fromIndex;
-  return pattern.exec(haystack)?.index ?? -1;
+  return asciiLowercase(haystack).indexOf(asciiLowercase(needle), fromIndex);
 }
 
 /** The number of non-overlapping occurrences of a non-empty `needle`. */

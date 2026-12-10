@@ -11,21 +11,20 @@ from __future__ import annotations
 
 import regex
 
-#: The Unicode ``White_Space`` code points.
+#: The Unicode ``White_Space`` code points, spelled out for ``str.strip``, which takes
+#: characters rather than a pattern. A test checks it against ``\p{White_Space}``.
 UNICODE_WHITESPACE = (
     "\t\n\x0b\x0c\r \x85\xa0\u1680"
     "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
     "\u2028\u2029\u202f\u205f\u3000"
 )
 
-#: The ``White_Space`` code points as the inside of a regex character class.
-WHITESPACE_CLASS = r"\t\n\x0b\x0c\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000"
+#: Unicode ``White_Space``, as the inside of a regex character class.
+WHITESPACE_CLASS = r"\p{White_Space}"
 
 _ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
-_WHITESPACE_RUN = regex.compile(f"[{WHITESPACE_CLASS}]+")
-_NON_ASCII_WHITESPACE = regex.compile(
-    r"[\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
-)
+_WHITESPACE_RUN = regex.compile(r"\p{White_Space}+")
+_NON_ASCII_WHITESPACE = regex.compile(r"[\p{White_Space}--\p{ASCII}]", regex.V1)
 # A word character: Unicode Alphabetic, or Numeric (Nd, Nl, No).
 _NON_ALPHANUMERIC_RUN = regex.compile(r"[^\p{Alphabetic}\p{Nd}\p{Nl}\p{No}]+")
 _CLOSED_TAG = regex.compile(r"<[^>]*>")
