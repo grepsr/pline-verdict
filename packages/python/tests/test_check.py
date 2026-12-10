@@ -13,7 +13,7 @@ from .pages import fixture, hydration_page
 WIN = ScrapeValidityResult(
     is_win=True,
     page_status_success=True,
-    anti_bot_reason=None,
+    is_blocked=False,
     is_js_shell=False,
     is_partial_render=False,
 )
@@ -46,7 +46,7 @@ class TestCheckScrapeValidityOnRealPages:
             ScrapeValidityResult(
                 is_win=True,
                 page_status_success=True,
-                anti_bot_reason=None,
+                is_blocked=False,
                 is_js_shell=False,
                 is_partial_render=False,
             )
@@ -61,7 +61,7 @@ class TestCheckScrapeValidityOnBlockedResponses:
         assert result == ScrapeValidityResult(
             is_win=False,
             page_status_success=False,
-            anti_bot_reason="challenge:cloudflare",
+            is_blocked=True,
             is_js_shell=None,
             is_partial_render=False,
         )
@@ -70,34 +70,34 @@ class TestCheckScrapeValidityOnBlockedResponses:
         result = check_scrape_validity(status=200, html=fixture("cloudflare-challenge"))
         assert result.is_win is False
         assert result.page_status_success is True
-        assert result.anti_bot_reason == "challenge:cloudflare"
+        assert result.is_blocked is True
 
     def test_rejects_an_akamai_denial_page(self) -> None:
         result = check_scrape_validity(status=403, html=fixture("akamai-access-denied"))
         assert result.is_win is False
-        assert result.anti_bot_reason == "challenge:akamai"
+        assert result.is_blocked is True
 
     def test_rejects_the_same_waf_loader_when_the_page_around_it_is_the_challenge(self) -> None:
         result = check_scrape_validity(status=200, html=fixture("aws-waf-challenge"))
         assert result.is_win is False
-        assert result.anti_bot_reason == "challenge:aws_waf"
+        assert result.is_blocked is True
 
     def test_rejects_a_page_that_is_only_a_captcha_widget_and_a_prompt(self) -> None:
         result = check_scrape_validity(status=200, html=fixture("captcha-wall"))
         assert result.is_win is False
-        assert result.anti_bot_reason == "challenge:recaptcha"
+        assert result.is_blocked is True
 
     def test_rejects_a_blocking_status_that_names_no_provider(self) -> None:
         result = check_scrape_validity(status=429, html="<html>Too many requests</html>")
         assert result.is_win is False
-        assert result.anti_bot_reason == "http_status:429"
+        assert result.is_blocked is True
 
     def test_rejects_an_empty_body_served_as_a_success(self) -> None:
         assert check_scrape_validity(status=200, html=fixture("empty-body")) == (
             ScrapeValidityResult(
                 is_win=False,
                 page_status_success=True,
-                anti_bot_reason="empty_body",
+                is_blocked=True,
                 is_js_shell=None,
                 is_partial_render=False,
             )
@@ -107,19 +107,19 @@ class TestCheckScrapeValidityOnBlockedResponses:
         empty = check_scrape_validity(status=404, html="")
         assert empty.is_win is False
         assert empty.page_status_success is False
-        assert empty.anti_bot_reason is None
+        assert empty.is_blocked is False
 
         challenged = check_scrape_validity(status=404, html=fixture("cloudflare-challenge"))
         assert challenged.is_win is False
         assert challenged.page_status_success is False
-        assert challenged.anti_bot_reason == "challenge:cloudflare"
+        assert challenged.is_blocked is True
 
     def test_rejects_a_server_error_even_when_it_carries_a_readable_page(self) -> None:
         result = check_scrape_validity(status=500, html=fixture("article"))
         assert result == ScrapeValidityResult(
             is_win=False,
             page_status_success=False,
-            anti_bot_reason=None,
+            is_blocked=False,
             is_js_shell=False,
             is_partial_render=False,
         )
@@ -128,7 +128,7 @@ class TestCheckScrapeValidityOnBlockedResponses:
         final_url = "https://geo.captcha-delivery.com/captcha/?initialCid=placeholder"
         result = check_scrape_validity(status=302, html="", final_url=final_url)
         assert result.is_win is False
-        assert result.anti_bot_reason == "challenge:datadome"
+        assert result.is_blocked is True
 
         # The same URL on a 200 is not evidence: the body is.
         served = check_scrape_validity(status=200, html=fixture("article"), final_url=final_url)
@@ -141,7 +141,7 @@ class TestCheckScrapeValidityOnUnrenderedPages:
             ScrapeValidityResult(
                 is_win=False,
                 page_status_success=True,
-                anti_bot_reason=None,
+                is_blocked=False,
                 is_js_shell=True,
                 is_partial_render=False,
             )
@@ -185,14 +185,14 @@ class TestCheckScrapeValidityOptions:
         self,
     ) -> None:
         by_default = check_scrape_validity(status=403, html=BLOCKED_STATUS_LONG_BODY)
-        assert by_default.anti_bot_reason == "http_status:403"
+        assert by_default.is_blocked is True
 
         lowered = check_scrape_validity(
             status=403,
             html=BLOCKED_STATUS_LONG_BODY,
             options=ValidityOptions(antibot_status_bypass_min_bytes=2_000),
         )
-        assert lowered.anti_bot_reason is None
+        assert lowered.is_blocked is False
         # Not blocked, but a 403 is still not a successful page status.
         assert lowered.page_status_success is False
         assert lowered.is_win is False

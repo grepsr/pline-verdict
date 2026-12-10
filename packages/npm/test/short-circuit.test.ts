@@ -24,7 +24,7 @@ describe('checkScrapeValidity evaluates its steps in order', () => {
 
   it('skips the shell check on a block page', () => {
     const result = checkScrapeValidity({ status: 403, html: SPARSE_CUSTOM_ELEMENT });
-    expect(result.antiBotReason).toBe('http_status:403');
+    expect(result.isBlocked).toBe(true);
     expect(result.isJsShell).toBeNull();
     expect(extractor.calls).toBe(0);
   });

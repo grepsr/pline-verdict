@@ -16,8 +16,6 @@ EXPECTED_EXPORTS = [
     "ScrapeValidityResult",
     "ValidityOptions",
     "check_scrape_validity",
-    "get_antibot_reason",
-    "get_antibot_reason_for_response",
     "html_suggests_js_shell",
     "html_suggests_partial_render",
     "is_antibot_response",

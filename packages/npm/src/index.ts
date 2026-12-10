@@ -9,7 +9,7 @@ export {
   DEFAULT_ANTIBOT_STATUS_BYPASS_MIN_BYTES,
   type ValidityOptions,
 } from './support/options.js';
-export { getAntibotReason, getAntibotReasonForResponse, isAntibotResponse } from './antibot.js';
+export { isAntibotResponse } from './antibot.js';
 export {
   htmlSuggestsJsShell,
   htmlSuggestsPartialRender,

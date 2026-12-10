@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   checkScrapeValidity,
-  getAntibotReasonForResponse,
   htmlSuggestsJsShell,
   htmlSuggestsPartialRender,
   pageStatusIsSuccess,
 } from '../src/index.js';
+import { getAntibotReason, redirectChallengeReason } from '../src/antibot.js';
 import { trimWhitespace } from '../src/support/text.js';
 import {
   appShellWithHeavyInlineMarkup,
@@ -49,19 +49,20 @@ describe('checkScrapeValidity agrees with the checks it restates', () => {
   it.each(cases)('$name at status $status', ({ name, status }) => {
     const html = PAGES[name] as string;
     const result = checkScrapeValidity({ status, html, finalUrl: CHALLENGE_URL });
-    // Page status judges an unknown status as 200; the block reason judges it as unknown.
+    // Page status judges an unknown status as 200; the block check judges it as unknown.
     const as200 = status ?? 200;
 
     expect(result.pageStatusSuccess).toBe(pageStatusIsSuccess(as200, html));
-    expect(result.antiBotReason).toBe(getAntibotReasonForResponse(status, html, CHALLENGE_URL));
+    expect(result.isBlocked).toBe(
+      getAntibotReason(status, html) !== null ||
+        redirectChallengeReason(status, CHALLENGE_URL) !== null,
+    );
     expect(result.isPartialRender).toBe(htmlSuggestsPartialRender(html));
     if (result.isJsShell !== null) {
       expect(result.isJsShell).toBe(htmlSuggestsJsShell(trimWhitespace(html)));
     }
     expect(result.isWin).toBe(
-      result.pageStatusSuccess &&
-        result.antiBotReason === null &&
-        !htmlSuggestsJsShell(trimWhitespace(html)),
+      result.pageStatusSuccess && !result.isBlocked && !htmlSuggestsJsShell(trimWhitespace(html)),
     );
   });
 });

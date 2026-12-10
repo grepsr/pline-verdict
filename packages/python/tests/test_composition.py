@@ -6,11 +6,11 @@ import pytest
 
 from pline_verdict import (
     check_scrape_validity,
-    get_antibot_reason_for_response,
     html_suggests_js_shell,
     html_suggests_partial_render,
     page_status_is_success,
 )
+from pline_verdict.antibot import get_antibot_reason, redirect_challenge_reason
 from pline_verdict.support.text import trim_whitespace
 
 from .pages import (
@@ -38,16 +38,19 @@ CHALLENGE_URL = "https://geo.captcha-delivery.com/captcha/?initialCid=placeholde
 def test_every_field_matches_the_check_it_restates(name: str, status: int | None) -> None:
     html = PAGES[name]
     result = check_scrape_validity(status=status, html=html, final_url=CHALLENGE_URL)
-    # Page status judges an unknown status as 200; the block reason judges it as unknown.
+    # Page status judges an unknown status as 200; the block check judges it as unknown.
     as_200 = 200 if status is None else status
 
     assert result.page_status_success == page_status_is_success(as_200, html)
-    assert result.anti_bot_reason == get_antibot_reason_for_response(status, html, CHALLENGE_URL)
+    assert result.is_blocked == (
+        get_antibot_reason(status, html) is not None
+        or redirect_challenge_reason(status, CHALLENGE_URL) is not None
+    )
     assert result.is_partial_render == html_suggests_partial_render(html)
     if result.is_js_shell is not None:
         assert result.is_js_shell == html_suggests_js_shell(trim_whitespace(html))
     assert result.is_win == (
         result.page_status_success
-        and result.anti_bot_reason is None
+        and not result.is_blocked
         and not html_suggests_js_shell(trim_whitespace(html))
     )

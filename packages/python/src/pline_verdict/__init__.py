@@ -5,11 +5,7 @@ It makes no network requests and does nothing to get past a block: you fetch,
 it judges.
 """
 
-from .antibot import (
-    get_antibot_reason,
-    get_antibot_reason_for_response,
-    is_antibot_response,
-)
+from .antibot import is_antibot_response
 from .check import ScrapeValidityResult, check_scrape_validity
 from .strategy import (
     html_suggests_js_shell,
@@ -23,8 +19,6 @@ __all__ = [
     "ScrapeValidityResult",
     "ValidityOptions",
     "check_scrape_validity",
-    "get_antibot_reason",
-    "get_antibot_reason_for_response",
     "html_suggests_js_shell",
     "html_suggests_partial_render",
     "is_antibot_response",

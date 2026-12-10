@@ -14,7 +14,7 @@ export interface ScrapeValidityInput {
   /**
    * HTTP status of the final response. `null` when the fetcher has none to give
    * (for example HTML read out of a browser page). A `null` status is judged as a
-   * 200 for the page status, while the block check behind `antiBotReason` and
+   * 200 for the page status, while the block check behind `isBlocked` and
    * `isWin` skips its status-dependent rules.
    */
   status: number | null;
@@ -37,11 +37,12 @@ export interface ScrapeValidityResult {
   /** The status is one a real page is served with: below 400, or a 404 with a real body. */
   pageStatusSuccess: boolean;
   /**
-   * `http_status:<code>`, `empty_body` or `challenge:<provider>`; `null` if not
-   * blocked. Judged with the status as given: when it is `null`, the
-   * status-dependent rules (status-only blocks, `empty_body`) are skipped.
+   * The response is an anti-bot block: a challenge or denial page, a status a WAF
+   * answers with, an empty 2xx body, or a redirect to a challenge endpoint. Judged
+   * with the status as given: when it is `null`, the status-dependent rules
+   * (status-only blocks, empty body) are skipped.
    */
-  antiBotReason: string | null;
+  isBlocked: boolean;
   /**
    * The HTML is an application shell that needs JavaScript to show its content.
    * `null` on a block page: the block already decides the verdict, so the
@@ -88,8 +89,8 @@ export function checkScrapeValidity(input: ScrapeValidityInput): ScrapeValidityR
   const attemptErrors = input.attemptErrors ?? [];
   const trimmed = trimWhitespace(html);
 
-  // The block reason, read two ways. Page status judges an unknown status as 200.
-  // The verdict and `antiBotReason` judge the status as reported: when it is unknown,
+  // The block check, read two ways. Page status judges an unknown status as 200.
+  // The verdict and `isBlocked` judge the status as reported: when it is unknown,
   // the status-dependent rules are skipped. With a known status the two are the same
   // check, so it runs once.
   const blockReason = getAntibotReason(status, html, options);
@@ -98,8 +99,9 @@ export function checkScrapeValidity(input: ScrapeValidityInput): ScrapeValidityR
     input.status === null || input.status === undefined
       ? getAntibotReason(null, html, options)
       : blockReason;
-  const antiBotReason =
-    reportedBlockReason ?? redirectChallengeReason(input.status ?? null, input.finalUrl);
+  const isBlocked =
+    reportedBlockReason !== null ||
+    redirectChallengeReason(input.status ?? null, input.finalUrl) !== null;
   // `pageStatusIsSuccess`, reusing the block check above.
   const pageStatusSuccess = status < 400 || (status === 404 && !isBlank(html) && !isBlockPage);
 
@@ -107,14 +109,13 @@ export function checkScrapeValidity(input: ScrapeValidityInput): ScrapeValidityR
   const isJsShellPage = (): boolean => (jsShell ??= htmlSuggestsJsShell(trimmed));
 
   // The verdict: each step only if the previous ones passed.
-  const verdictNeedsShell =
-    pageStatusSuccess && attemptErrors.length === 0 && antiBotReason === null;
+  const verdictNeedsShell = pageStatusSuccess && attemptErrors.length === 0 && !isBlocked;
   const isWin = verdictNeedsShell && !isJsShellPage();
 
   return {
     isWin,
     pageStatusSuccess,
-    antiBotReason,
+    isBlocked,
     // A block page already decides the verdict, so its shell check is skipped.
     isJsShell: isBlockPage && !verdictNeedsShell ? null : isJsShellPage(),
     isPartialRender: htmlSuggestsPartialRender(html),

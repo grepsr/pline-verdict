@@ -13,8 +13,8 @@ from pline_verdict.antibot import (
 from pline_verdict.antibot import (
     EXPLICIT_BLOCK,
     get_antibot_reason,
-    get_antibot_reason_for_response,
     is_antibot_response,
+    redirect_challenge_reason,
 )
 from pline_verdict.support.text import utf8_byte_length
 
@@ -210,27 +210,25 @@ class TestGetAntibotReason:
         assert get_antibot_reason(200, html) == "challenge:google"
 
 
-class TestGetAntibotReasonForResponse:
+class TestRedirectChallengeReason:
     def test_detects_redirects_that_land_on_a_provider_challenge_url(self) -> None:
         assert (
-            get_antibot_reason_for_response(
-                307, "", "https://geo.captcha-delivery.com/interstitial/?initialCid=abc"
+            redirect_challenge_reason(
+                307, "https://geo.captcha-delivery.com/interstitial/?initialCid=abc"
             )
             == "challenge:datadome"
         )
         assert (
-            get_antibot_reason_for_response(302, "", "https://example.com/_sec/cp_challenge/foo")
+            redirect_challenge_reason(302, "https://example.com/_sec/cp_challenge/foo")
             == "challenge:akamai"
         )
-        assert (
-            get_antibot_reason_for_response(307, "", "https://example.com/normal-redirect") is None
-        )
+        assert redirect_challenge_reason(307, "https://example.com/normal-redirect") is None
 
     def test_only_reads_the_final_url_on_a_redirect_status(self) -> None:
         challenge_url = "https://geo.captcha-delivery.com/interstitial/?initialCid=abc"
-        assert get_antibot_reason_for_response(200, "<html>ok</html>", challenge_url) is None
-        assert get_antibot_reason_for_response(307, "", None) is None
-        assert get_antibot_reason_for_response(307, "") is None
+        assert redirect_challenge_reason(200, challenge_url) is None
+        assert redirect_challenge_reason(307, None) is None
+        assert redirect_challenge_reason(307, None) is None
 
 
 class TestExplicitBlockWording:

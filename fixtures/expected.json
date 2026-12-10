@@ -5,7 +5,7 @@
       "status": 200,
       "expected": {
         "isWin": true,
-        "antiBotReason": null,
+        "isBlocked": false,
         "isJsShell": false
       }
     },
@@ -14,7 +14,7 @@
       "status": 404,
       "expected": {
         "isWin": true,
-        "antiBotReason": null,
+        "isBlocked": false,
         "isJsShell": false
       }
     },
@@ -23,7 +23,7 @@
       "status": 403,
       "expected": {
         "isWin": false,
-        "antiBotReason": "challenge:cloudflare"
+        "isBlocked": true
       }
     },
     {
@@ -31,7 +31,7 @@
       "status": 200,
       "expected": {
         "isWin": false,
-        "antiBotReason": "empty_body"
+        "isBlocked": true
       }
     },
     {
@@ -39,7 +39,7 @@
       "status": 200,
       "expected": {
         "isWin": false,
-        "antiBotReason": null,
+        "isBlocked": false,
         "isJsShell": true
       }
     },
@@ -48,7 +48,7 @@
       "status": 200,
       "expected": {
         "isWin": true,
-        "antiBotReason": null,
+        "isBlocked": false,
         "isJsShell": false
       }
     },
@@ -57,7 +57,7 @@
       "status": 200,
       "expected": {
         "isWin": true,
-        "antiBotReason": null,
+        "isBlocked": false,
         "isJsShell": false
       }
     },
@@ -66,7 +66,7 @@
       "status": 200,
       "expected": {
         "isWin": false,
-        "antiBotReason": null,
+        "isBlocked": false,
         "isJsShell": true
       }
     },
@@ -75,7 +75,7 @@
       "status": 403,
       "expected": {
         "isWin": false,
-        "antiBotReason": "challenge:akamai"
+        "isBlocked": true
       }
     },
     {
@@ -83,7 +83,7 @@
       "status": 200,
       "expected": {
         "isWin": false,
-        "antiBotReason": "challenge:aws_waf"
+        "isBlocked": true
       }
     },
     {
@@ -91,7 +91,7 @@
       "status": 200,
       "expected": {
         "isWin": false,
-        "antiBotReason": "challenge:recaptcha"
+        "isBlocked": true
       }
     },
     {
@@ -99,7 +99,7 @@
       "status": 200,
       "expected": {
         "isWin": true,
-        "antiBotReason": null,
+        "isBlocked": false,
         "isJsShell": false
       }
     }

@@ -14,7 +14,7 @@ function fixture(name: string): string {
 const WIN: ScrapeValidityResult = {
   isWin: true,
   pageStatusSuccess: true,
-  antiBotReason: null,
+  isBlocked: false,
   isJsShell: false,
   isPartialRender: false,
 };
@@ -44,7 +44,7 @@ describe('checkScrapeValidity on real pages', () => {
     expect(checkScrapeValidity({ status: null, html: fixture('empty-body') })).toEqual({
       isWin: true,
       pageStatusSuccess: true,
-      antiBotReason: null,
+      isBlocked: false,
       isJsShell: false,
       isPartialRender: false,
     });
@@ -59,7 +59,7 @@ describe('checkScrapeValidity on blocked responses', () => {
     expect(result).toEqual({
       isWin: false,
       pageStatusSuccess: false,
-      antiBotReason: 'challenge:cloudflare',
+      isBlocked: true,
       isJsShell: null,
       isPartialRender: false,
     });
@@ -69,38 +69,38 @@ describe('checkScrapeValidity on blocked responses', () => {
     const result = checkScrapeValidity({ status: 200, html: fixture('cloudflare-challenge') });
     expect(result.isWin).toBe(false);
     expect(result.pageStatusSuccess).toBe(true);
-    expect(result.antiBotReason).toBe('challenge:cloudflare');
+    expect(result.isBlocked).toBe(true);
   });
 
   it('rejects an Akamai denial page', () => {
     const result = checkScrapeValidity({ status: 403, html: fixture('akamai-access-denied') });
     expect(result.isWin).toBe(false);
-    expect(result.antiBotReason).toBe('challenge:akamai');
+    expect(result.isBlocked).toBe(true);
   });
 
   it('rejects the same WAF loader when the page around it is the challenge', () => {
     const result = checkScrapeValidity({ status: 200, html: fixture('aws-waf-challenge') });
     expect(result.isWin).toBe(false);
-    expect(result.antiBotReason).toBe('challenge:aws_waf');
+    expect(result.isBlocked).toBe(true);
   });
 
   it('rejects a page that is only a CAPTCHA widget and a prompt', () => {
     const result = checkScrapeValidity({ status: 200, html: fixture('captcha-wall') });
     expect(result.isWin).toBe(false);
-    expect(result.antiBotReason).toBe('challenge:recaptcha');
+    expect(result.isBlocked).toBe(true);
   });
 
   it('rejects a blocking status that names no provider', () => {
     const result = checkScrapeValidity({ status: 429, html: '<html>Too many requests</html>' });
     expect(result.isWin).toBe(false);
-    expect(result.antiBotReason).toBe('http_status:429');
+    expect(result.isBlocked).toBe(true);
   });
 
   it('rejects an empty body served as a success', () => {
     expect(checkScrapeValidity({ status: 200, html: fixture('empty-body') })).toEqual({
       isWin: false,
       pageStatusSuccess: true,
-      antiBotReason: 'empty_body',
+      isBlocked: true,
       isJsShell: null,
       isPartialRender: false,
     });
@@ -110,12 +110,12 @@ describe('checkScrapeValidity on blocked responses', () => {
     const empty = checkScrapeValidity({ status: 404, html: '' });
     expect(empty.isWin).toBe(false);
     expect(empty.pageStatusSuccess).toBe(false);
-    expect(empty.antiBotReason).toBeNull();
+    expect(empty.isBlocked).toBe(false);
 
     const challenged = checkScrapeValidity({ status: 404, html: fixture('cloudflare-challenge') });
     expect(challenged.isWin).toBe(false);
     expect(challenged.pageStatusSuccess).toBe(false);
-    expect(challenged.antiBotReason).toBe('challenge:cloudflare');
+    expect(challenged.isBlocked).toBe(true);
   });
 
   it('rejects a server error even when it carries a readable page', () => {
@@ -123,7 +123,7 @@ describe('checkScrapeValidity on blocked responses', () => {
     expect(result).toEqual({
       isWin: false,
       pageStatusSuccess: false,
-      antiBotReason: null,
+      isBlocked: false,
       isJsShell: false,
       isPartialRender: false,
     });
@@ -137,7 +137,7 @@ describe('checkScrapeValidity on blocked responses', () => {
     };
     const result = checkScrapeValidity(redirected);
     expect(result.isWin).toBe(false);
-    expect(result.antiBotReason).toBe('challenge:datadome');
+    expect(result.isBlocked).toBe(true);
 
     // The same URL on a 200 is not evidence: the body is.
     const served = checkScrapeValidity({ ...redirected, status: 200, html: fixture('article') });
@@ -150,7 +150,7 @@ describe('checkScrapeValidity on unrendered pages', () => {
     expect(checkScrapeValidity({ status: 200, html: fixture('spa-shell') })).toEqual({
       isWin: false,
       pageStatusSuccess: true,
-      antiBotReason: null,
+      isBlocked: false,
       isJsShell: true,
       isPartialRender: false,
     });
@@ -202,13 +202,13 @@ describe('checkScrapeValidity options', () => {
 
   it('trusts a long body over a blocking status only from the configured size', () => {
     const byDefault = checkScrapeValidity(blockedStatusWithLongBody);
-    expect(byDefault.antiBotReason).toBe('http_status:403');
+    expect(byDefault.isBlocked).toBe(true);
 
     const lowered = checkScrapeValidity({
       ...blockedStatusWithLongBody,
       options: { antibotStatusBypassMinBytes: 2_000 },
     });
-    expect(lowered.antiBotReason).toBeNull();
+    expect(lowered.isBlocked).toBe(false);
     // Not blocked, but a 403 is still not a successful page status.
     expect(lowered.pageStatusSuccess).toBe(false);
     expect(lowered.isWin).toBe(false);

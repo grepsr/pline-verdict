@@ -5,7 +5,8 @@ empty body, or a JavaScript app that has not rendered yet.
 
 A scraper that only checks for `200 OK` stores a lot of garbage: challenge pages served with a
 200, empty bodies, `<div id="root"></div>`. This package looks at the status and the HTML you
-already fetched and returns a verdict and, when it is not a usable page, the reason.
+already fetched and returns a verdict and, when it is not a usable page, what kind of failure
+it is.
 
 ```js
 import { checkScrapeValidity } from '@pline/pline-verdict';
@@ -13,7 +14,7 @@ import { checkScrapeValidity } from '@pline/pline-verdict';
 const result = checkScrapeValidity({ status: response.status, html: await response.text() });
 
 if (!result.isWin) {
-  console.log(result.antiBotReason); // 'challenge:cloudflare'
+  console.log(result.isBlocked); // true
 }
 ```
 
@@ -52,7 +53,7 @@ checkScrapeValidity({
 {
   isWin: false,
   pageStatusSuccess: false,
-  antiBotReason: 'challenge:cloudflare',
+  isBlocked: true,
   isJsShell: null,
   isPartialRender: false
 }
@@ -62,7 +63,7 @@ checkScrapeValidity({
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isWin`             | The response is the page. If `false`, do not store or parse it.                                                                                                                  |
 | `pageStatusSuccess` | The status is below 400, or it is a 404 with a real body.                                                                                                                        |
-| `antiBotReason`     | Why the response is a block, or `null`. See [Block reasons](#block-reasons).                                                                                                     |
+| `isBlocked`         | The response is an anti-bot block. See [What counts as a block](#what-counts-as-a-block).                                                                                        |
 | `isJsShell`         | The HTML is an app shell that shows nothing until its JavaScript runs. `null` on a block page: the block already decides the verdict, so the check is skipped.                   |
 | `isPartialRender`   | The page shows a skeleton over a large hydration payload (`__NEXT_DATA__`, `__NUXT__` and similar). Informational: it does not affect `isWin`, and the data may be all you need. |
 
@@ -75,21 +76,22 @@ All four must hold:
    exist, and fetching it again will not change that. Every other status of 400 or above fails.
 2. **The attempt raised no error.** Pass timeouts, failed navigations and failed page actions
    as `attemptErrors`. HTML captured from an attempt that errored is not trusted.
-3. **It is not a block.** See below.
+3. **It is not a block.** See [below](#what-counts-as-a-block).
 4. **It is not an unrendered JavaScript shell.**
 
-### Block reasons
+### What counts as a block
 
-`antiBotReason` is one of:
+`isBlocked` is true when any of these holds:
 
-- `http_status:<code>`: the status is 403, 418, 429 or 503 and the body is under 20,000 bytes
-  with no recognised challenge in it. A larger body is judged by its content instead, because
-  some sites serve real pages with these statuses. (Such a page still fails rule 1.)
-- `empty_body`: a 2xx response whose body is empty or only whitespace.
-- `challenge:<provider>`: the HTML is a known challenge or denial page. Providers:
-  `cloudflare`, `akamai`, `datadome`, `perimeterx`, `imperva`, `kasada`, `aws_waf`, `f5_shape`,
-  `humbucker`, `radware`, `sucuri`, `wordfence`, `client_challenge`, `amazon_bot_check`,
-  `google`, and the CAPTCHA walls `recaptcha`, `hcaptcha` and `arkose`.
+- The status is 403, 418, 429 or 503 and the body is under 20,000 bytes with no recognised
+  challenge in it. A larger body is judged by its content instead, because some sites serve
+  real pages with these statuses. (Such a page still fails rule 1.)
+- A 2xx response whose body is empty or only whitespace.
+- The HTML is a known challenge or denial page. Covered: Cloudflare, Akamai, DataDome,
+  PerimeterX, Imperva, Kasada, AWS WAF, F5 Shape, Humbucker, Radware, Sucuri, Wordfence,
+  client-challenge interstitials, Amazon's bot check, Google's "enable JavaScript" page, and
+  reCAPTCHA, hCaptcha and Arkose CAPTCHA walls.
+- A redirect whose final URL is a DataDome, Akamai or Kasada challenge endpoint.
 
 The checks try to avoid flagging real pages that merely mention or load these products:
 
@@ -170,13 +172,13 @@ node -e '
 
 ### `checkScrapeValidity(input)`
 
-| Input           | Type                | Notes                                                                                                                                                                                                                                                |
-| --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`        | `number \| null`    | HTTP status of the final response. `null` if your fetcher has none. Page status then treats it as a 200; the block check behind `antiBotReason` and `isWin` skips its status rules, so an empty body with no status is not reported as `empty_body`. |
-| `html`          | `string`            | The body decoded to text.                                                                                                                                                                                                                            |
-| `finalUrl`      | `string \| null`    | Optional. URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                                       |
-| `attemptErrors` | `readonly string[]` | Optional. Errors the attempt raised. Any entry makes `isWin` false.                                                                                                                                                                                  |
-| `options`       | `ValidityOptions`   | Optional. See below.                                                                                                                                                                                                                                 |
+| Input           | Type                | Notes                                                                                                                                                                                                                                      |
+| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `status`        | `number \| null`    | HTTP status of the final response. `null` if your fetcher has none. Page status then treats it as a 200; the block check behind `isBlocked` and `isWin` skips its status rules, so an empty body with no status is not counted as a block. |
+| `html`          | `string`            | The body decoded to text.                                                                                                                                                                                                                  |
+| `finalUrl`      | `string \| null`    | Optional. URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                             |
+| `attemptErrors` | `readonly string[]` | Optional. Errors the attempt raised. Any entry makes `isWin` false.                                                                                                                                                                        |
+| `options`       | `ValidityOptions`   | Optional. See below.                                                                                                                                                                                                                       |
 
 Throws a `TypeError` if `html` is not a string and a `RangeError` if `status` is not an integer
 from 100 to 999 or `null`. A request that failed before any response arrived has no status and
@@ -197,9 +199,7 @@ depend on an option take the `options` object as an optional last argument.
 
 ```js
 import {
-  getAntibotReason, // (status, html) => 'challenge:akamai' | 'http_status:429' | 'empty_body' | … | null
-  getAntibotReasonForResponse, // (status, html, finalUrl) => the same, also reading a redirect's final URL
-  isAntibotResponse, // (status, html) => boolean
+  isAntibotResponse, // (status, html) => boolean: the block check, without the redirect rule
   pageStatusIsSuccess, // (status, html) => boolean
   htmlSuggestsJsShell, // (html) => boolean
   htmlSuggestsPartialRender, // (html) => boolean
@@ -208,7 +208,7 @@ import {
 
 Two differences from `checkScrapeValidity`: where a function accepts a `null` status it means
 "unknown" and always skips the status-dependent rules (`checkScrapeValidity` does that only for
-the block check behind `antiBotReason` and `isWin`), and `htmlSuggestsJsShell` expects you to
+the block check behind `isBlocked` and `isWin`), and `htmlSuggestsJsShell` expects you to
 trim the HTML yourself.
 
 ### Types

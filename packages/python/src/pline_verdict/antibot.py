@@ -294,7 +294,8 @@ def get_antibot_reason(
     http_status: int | None, html: str, /, options: ValidityOptions | None = None
 ) -> str | None:
     """Why a response is an anti-bot block rather than the requested page, or
-    ``None`` when nothing marks it as one.
+    ``None`` when nothing marks it as one. Not part of the public API, which reports
+    only whether a response is blocked; the reason names the rule that matched.
 
     Reasons are ``http_status:<code>``, ``empty_body`` or ``challenge:<provider>``.
     ``http_status`` may be ``None`` when it is unknown; status-dependent rules are
@@ -338,26 +339,16 @@ def get_antibot_reason(
 def is_antibot_response(
     http_status: int | None, html: str, /, options: ValidityOptions | None = None
 ) -> bool:
-    """Whether :func:`get_antibot_reason` finds any reason to call the response a block."""
+    """Whether the response is an anti-bot block: a challenge or denial page, a
+    status a WAF answers with, or an empty 2xx body. ``http_status`` may be ``None``
+    when it is unknown; status-dependent rules are then skipped."""
     return get_antibot_reason(http_status, html, options) is not None
 
 
-def get_antibot_reason_for_response(
-    http_status: int | None,
-    html: str,
-    /,
-    final_url: str | None = None,
-    options: ValidityOptions | None = None,
-) -> str | None:
-    """:func:`get_antibot_reason`, plus a redirect whose final URL is a provider's
-    challenge endpoint: a 3xx carries no body to inspect, so the URL is the evidence."""
-    reason = get_antibot_reason(http_status, html, options)
-    return reason if reason is not None else redirect_challenge_reason(http_status, final_url)
-
-
 def redirect_challenge_reason(http_status: int | None, final_url: str | None, /) -> str | None:
-    """The redirect half of :func:`get_antibot_reason_for_response`: a 3xx whose
-    final URL is a provider's challenge endpoint."""
+    """A 3xx whose final URL is a provider's challenge endpoint: a redirect carries
+    no body to inspect, so the URL is the evidence. Used by
+    :func:`~pline_verdict.check_scrape_validity` alongside :func:`get_antibot_reason`."""
     if http_status is None or http_status not in _ANTI_BOT_REDIRECT_STATUSES:
         return None
     url = final_url or ""

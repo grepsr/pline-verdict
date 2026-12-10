@@ -34,7 +34,7 @@ def extractor(monkeypatch: pytest.MonkeyPatch) -> FakeExtractor:
 class TestCheckScrapeValidityEvaluatesItsStepsInOrder:
     def test_skips_the_shell_check_on_a_block_page(self, extractor: FakeExtractor) -> None:
         result = check_scrape_validity(status=403, html=SPARSE_CUSTOM_ELEMENT)
-        assert result.anti_bot_reason == "http_status:403"
+        assert result.is_blocked is True
         assert result.is_js_shell is None
         assert extractor.calls == 0
 

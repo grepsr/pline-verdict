@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   EXPLICIT_BLOCK,
   getAntibotReason,
-  getAntibotReasonForResponse,
   isAntibotResponse,
+  redirectChallengeReason,
 } from '../src/antibot.js';
 import { utf8ByteLength } from '../src/support/text.js';
 
@@ -227,26 +227,22 @@ describe('getAntibotReason', () => {
   });
 });
 
-describe('getAntibotReasonForResponse', () => {
+describe('redirectChallengeReason', () => {
   it('detects redirects that land on a provider challenge URL', () => {
     expect(
-      getAntibotReasonForResponse(
-        307,
-        '',
-        'https://geo.captcha-delivery.com/interstitial/?initialCid=abc',
-      ),
+      redirectChallengeReason(307, 'https://geo.captcha-delivery.com/interstitial/?initialCid=abc'),
     ).toBe('challenge:datadome');
-    expect(getAntibotReasonForResponse(302, '', 'https://example.com/_sec/cp_challenge/foo')).toBe(
+    expect(redirectChallengeReason(302, 'https://example.com/_sec/cp_challenge/foo')).toBe(
       'challenge:akamai',
     );
-    expect(getAntibotReasonForResponse(307, '', 'https://example.com/normal-redirect')).toBeNull();
+    expect(redirectChallengeReason(307, 'https://example.com/normal-redirect')).toBeNull();
   });
 
   it('only reads the final URL on a redirect status', () => {
     const challengeUrl = 'https://geo.captcha-delivery.com/interstitial/?initialCid=abc';
-    expect(getAntibotReasonForResponse(200, '<html>ok</html>', challengeUrl)).toBeNull();
-    expect(getAntibotReasonForResponse(307, '', null)).toBeNull();
-    expect(getAntibotReasonForResponse(307, '')).toBeNull();
+    expect(redirectChallengeReason(200, challengeUrl)).toBeNull();
+    expect(redirectChallengeReason(307, null)).toBeNull();
+    expect(redirectChallengeReason(307, undefined)).toBeNull();
   });
 });
 

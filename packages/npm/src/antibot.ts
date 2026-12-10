@@ -268,7 +268,8 @@ function isDatadomeChallengeUrlBlocking(
 
 /**
  * Why a response is an anti-bot block rather than the requested page, or `null`
- * when nothing marks it as one.
+ * when nothing marks it as one. Not part of the public API, which reports only
+ * whether a response is blocked; the reason names the rule that matched.
  *
  * Reasons are `http_status:<code>`, `empty_body` or `challenge:<provider>`.
  * `httpStatus` may be `null` when it is unknown; status-dependent rules are then
@@ -327,7 +328,11 @@ export function getAntibotReason(
   return statusReason;
 }
 
-/** Whether {@link getAntibotReason} finds any reason: the response is a block. */
+/**
+ * Whether the response is an anti-bot block: a challenge or denial page, a status
+ * a WAF answers with, or an empty 2xx body. `httpStatus` may be `null` when it is
+ * unknown; status-dependent rules are then skipped.
+ */
 export function isAntibotResponse(
   httpStatus: number | null,
   html: string,
@@ -337,24 +342,9 @@ export function isAntibotResponse(
 }
 
 /**
- * {@link getAntibotReason}, plus a redirect whose final URL is a provider's
- * challenge endpoint: a 3xx carries no body to inspect, so the URL is the evidence.
- */
-export function getAntibotReasonForResponse(
-  httpStatus: number | null,
-  html: string,
-  finalUrl?: string | null,
-  options?: ValidityOptions,
-): string | null {
-  return (
-    getAntibotReason(httpStatus, html, options) ?? redirectChallengeReason(httpStatus, finalUrl)
-  );
-}
-
-/**
- * The redirect half of {@link getAntibotReasonForResponse}: a 3xx whose final URL
- * is a provider's challenge endpoint. Exported for `checkScrapeValidity`, which
- * already holds the body's reason.
+ * A 3xx whose final URL is a provider's challenge endpoint: a redirect carries no
+ * body to inspect, so the URL is the evidence. Used by `checkScrapeValidity`
+ * alongside {@link getAntibotReason}.
  */
 export function redirectChallengeReason(
   httpStatus: number | null,

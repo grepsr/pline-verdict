@@ -5,7 +5,8 @@ empty body, or a JavaScript app that has not rendered yet.
 
 A scraper that only checks for `200 OK` stores a lot of garbage: challenge pages served with a
 200, empty bodies, `<div id="root"></div>`. This package looks at the status and the HTML you
-already fetched and returns a verdict and, when it is not a usable page, the reason.
+already fetched and returns a verdict and, when it is not a usable page, what kind of failure
+it is.
 
 ```python
 from pline_verdict import check_scrape_validity
@@ -13,7 +14,7 @@ from pline_verdict import check_scrape_validity
 result = check_scrape_validity(status=response.status_code, html=response.text)
 
 if not result.is_win:
-    print(result.anti_bot_reason)  # 'challenge:cloudflare'
+    print(result.is_blocked)  # True
 ```
 
 It is not a scraper. It makes no network requests, runs no browser, and does nothing to get
@@ -53,7 +54,7 @@ check_scrape_validity(
 ScrapeValidityResult(
     is_win=False,
     page_status_success=False,
-    anti_bot_reason="challenge:cloudflare",
+    is_blocked=True,
     is_js_shell=None,
     is_partial_render=False,
 )
@@ -61,13 +62,13 @@ ScrapeValidityResult(
 
 The result is a frozen dataclass; `dataclasses.asdict(result)` turns it into a dict.
 
-| Field                              | Meaning                                                                                                                                                                             |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `is_win`                           | The response is the page. If `False`, do not store or parse it.                                                                                                                     |
-| `page_status_success`              | The status is below 400, or it is a 404 with a real body.                                                                                                                           |
-| `anti_bot_reason`                  | Why the response is a block, or `None`. See [Block reasons](#block-reasons).                                                                                                        |
-| `is_js_shell`                      | The HTML is an app shell that shows nothing until its JavaScript runs. `None` on a block page: the block already decides the verdict, so the check is skipped.        |
-| `is_partial_render`                | The page shows a skeleton over a large hydration payload (`__NEXT_DATA__`, `__NUXT__` and similar). Informational: it does not affect `is_win`, and the data may be all you need. |
+| Field                 | Meaning                                                                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `is_win`              | The response is the page. If `False`, do not store or parse it.                                                                                                                   |
+| `page_status_success` | The status is below 400, or it is a 404 with a real body.                                                                                                                         |
+| `is_blocked`          | The response is an anti-bot block. See [What counts as a block](#what-counts-as-a-block).                                                                                         |
+| `is_js_shell`         | The HTML is an app shell that shows nothing until its JavaScript runs. `None` on a block page: the block already decides the verdict, so the check is skipped.                    |
+| `is_partial_render`   | The page shows a skeleton over a large hydration payload (`__NEXT_DATA__`, `__NUXT__` and similar). Informational: it does not affect `is_win`, and the data may be all you need. |
 
 ## What counts as a win
 
@@ -78,21 +79,22 @@ All four must hold:
    exist, and fetching it again will not change that. Every other status of 400 or above fails.
 2. **The attempt raised no error.** Pass timeouts, failed navigations and failed page actions
    as `attempt_errors`. HTML captured from an attempt that errored is not trusted.
-3. **It is not a block.** See below.
+3. **It is not a block.** See [below](#what-counts-as-a-block).
 4. **It is not an unrendered JavaScript shell.**
 
-### Block reasons
+### What counts as a block
 
-`anti_bot_reason` is one of:
+`is_blocked` is true when any of these holds:
 
-- `http_status:<code>`: the status is 403, 418, 429 or 503 and the body is under 20,000 bytes
-  with no recognised challenge in it. A larger body is judged by its content instead, because
-  some sites serve real pages with these statuses. (Such a page still fails rule 1.)
-- `empty_body`: a 2xx response whose body is empty or only whitespace.
-- `challenge:<provider>`: the HTML is a known challenge or denial page. Providers:
-  `cloudflare`, `akamai`, `datadome`, `perimeterx`, `imperva`, `kasada`, `aws_waf`, `f5_shape`,
-  `humbucker`, `radware`, `sucuri`, `wordfence`, `client_challenge`, `amazon_bot_check`,
-  `google`, and the CAPTCHA walls `recaptcha`, `hcaptcha` and `arkose`.
+- The status is 403, 418, 429 or 503 and the body is under 20,000 bytes with no recognised
+  challenge in it. A larger body is judged by its content instead, because some sites serve
+  real pages with these statuses. (Such a page still fails rule 1.)
+- A 2xx response whose body is empty or only whitespace.
+- The HTML is a known challenge or denial page. Covered: Cloudflare, Akamai, DataDome,
+  PerimeterX, Imperva, Kasada, AWS WAF, F5 Shape, Humbucker, Radware, Sucuri, Wordfence,
+  client-challenge interstitials, Amazon's bot check, Google's "enable JavaScript" page, and
+  reCAPTCHA, hCaptcha and Arkose CAPTCHA walls.
+- A redirect whose final URL is a DataDome, Akamai or Kasada challenge endpoint.
 
 The checks try to avoid flagging real pages that merely mention or load these products:
 
@@ -174,13 +176,13 @@ if check_scrape_validity(status=response.status_code, html=response.text).is_win
 
 All arguments are keyword-only.
 
-| Argument         | Type                      | Notes                                                                                                                                                                                                                                                                                                     |
-| ---------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`         | `int \| None`             | HTTP status of the final response. `None` if your fetcher has none. Page status then treats it as a 200; the block check behind `anti_bot_reason` and `is_win` skips its status rules, so an empty body with no status is not reported as `empty_body`. |
-| `html`           | `str`                     | The body decoded to text.                                                                                                                                                                                                                                                                                 |
-| `final_url`      | `str \| None`             | URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                                                                                                     |
-| `attempt_errors` | `Sequence[str]`           | Errors the attempt raised. Any entry makes `is_win` false.                                                                                                                                                                                                                                                |
-| `options`        | `ValidityOptions \| None` | See below.                                                                                                                                                                                                                                                                                                |
+| Argument         | Type                      | Notes                                                                                                                                                                                                                                        |
+| ---------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`         | `int \| None`             | HTTP status of the final response. `None` if your fetcher has none. Page status then treats it as a 200; the block check behind `is_blocked` and `is_win` skips its status rules, so an empty body with no status is not counted as a block. |
+| `html`           | `str`                     | The body decoded to text.                                                                                                                                                                                                                    |
+| `final_url`      | `str \| None`             | URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                                         |
+| `attempt_errors` | `Sequence[str]`           | Errors the attempt raised. Any entry makes `is_win` false.                                                                                                                                                                                   |
+| `options`        | `ValidityOptions \| None` | See below.                                                                                                                                                                                                                                   |
 
 Raises `TypeError` if `html` is not a `str` or `status` is not an `int` (or `None`), and
 `ValueError` if `status` is outside 100 to 999. A request that failed before any response
@@ -198,13 +200,11 @@ Options are always passed in; the package reads no environment variables.
 
 `check_scrape_validity` is a composition of functions you can also call on their own. Their status
 and HTML arguments are positional; those that depend on an option take `options` as an optional
-last argument, by position or keyword (`get_antibot_reason(403, html, options=...)`).
+last argument, by position or keyword (`is_antibot_response(403, html, options=...)`).
 
 ```python
 from pline_verdict import (
-    get_antibot_reason,  # (status, html) -> 'challenge:akamai' | 'http_status:429' | 'empty_body' | ... | None
-    get_antibot_reason_for_response,  # (status, html, final_url) -> the same, also reading a redirect's final URL
-    is_antibot_response,  # (status, html) -> bool
+    is_antibot_response,  # (status, html) -> bool: the block check, without the redirect rule
     page_status_is_success,  # (status, html) -> bool
     html_suggests_js_shell,  # (html) -> bool
     html_suggests_partial_render,  # (html) -> bool
@@ -213,7 +213,7 @@ from pline_verdict import (
 
 Two differences from `check_scrape_validity`: where a function accepts a `None` status it means
 "unknown" and always skips the status-dependent rules (`check_scrape_validity` does that only for
-the block check behind `anti_bot_reason` and `is_win`), and `html_suggests_js_shell` expects you
+the block check behind `is_blocked` and `is_win`), and `html_suggests_js_shell` expects you
 to trim the HTML yourself.
 
 ### Types
