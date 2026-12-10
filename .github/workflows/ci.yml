@@ -85,7 +85,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.11', '3.12', '3.13', '3.14']
+        # Not 3.14 yet: rs-trafilatura 0.1.1 cannot be built for it (PyO3 0.23 stops at 3.13).
+        python: ['3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@v7
       # setup-uv publishes only exact release tags, no floating major tag such as `v10`.

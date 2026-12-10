@@ -30,7 +30,7 @@ both give the same answers.
 pip install pline-verdict
 ```
 
-Python 3.11 or later. Fully typed.
+Python 3.11 to 3.13. Fully typed.
 
 One check, the second opinion on sparse pages described under
 [JavaScript shells](#javascript-shells), runs the
@@ -40,6 +40,8 @@ extension. It is only loaded when a page reaches that check.
 > **Platform note.** `rs-trafilatura` currently publishes a prebuilt wheel only for CPython 3.12
 > on Linux x86_64 (glibc 2.34 or later). Everywhere else pip builds it from source, which needs
 > a Rust toolchain ([rustup.rs](https://rustup.rs)) and takes a few minutes the first time.
+> Python 3.14 is not supported yet: that build fails there, because `rs-trafilatura` 0.1.1 uses
+> a PyO3 version that stops at Python 3.13.
 
 ## What you get back
 

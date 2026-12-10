@@ -19,7 +19,7 @@ changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock` wi
 `uv lock --upgrade` moves every dependency to its newest allowed version. Ruff is also held to
 one minor version in `pyproject.toml`, so formatting does not change under you between releases.
 
-To run the tests on another supported version: `uv run --python 3.11 pytest`. On any version
+To run the tests on another supported version (3.11 or 3.13): `uv run --python 3.11 pytest`. On any version
 but 3.12, uv builds rs-trafilatura from source, which needs a Rust toolchain.
 
 CI installs with `uv sync --locked` (it fails if `uv.lock` is out of date with `pyproject.toml`),
