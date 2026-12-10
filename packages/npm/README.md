@@ -118,7 +118,7 @@ The checks try to avoid flagging real pages that merely mention or load these pr
 A short page that shows a heading and a sentence is treated as rendered however many scripts
 it loads.
 
-## Using it with your fetcher
+## Using it with your pipeline
 
 Anything that gives you a status and the HTML as a string will do.
 
@@ -172,13 +172,13 @@ node -e '
 
 ### `checkScrapeValidity(input)`
 
-| Input           | Type                | Notes                                                                                                                                                                                                                                      |
-| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `status`        | `number \| null`    | HTTP status of the final response. `null` if your fetcher has none. Page status then treats it as a 200; the block check behind `isBlocked` and `isWin` skips its status rules, so an empty body with no status is not counted as a block. |
-| `html`          | `string`            | The body decoded to text.                                                                                                                                                                                                                  |
-| `finalUrl`      | `string \| null`    | Optional. URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                             |
-| `attemptErrors` | `readonly string[]` | Optional. Errors the attempt raised. Any entry makes `isWin` false.                                                                                                                                                                        |
-| `options`       | `ValidityOptions`   | Optional. See below.                                                                                                                                                                                                                       |
+| Input           | Type                | Notes                                                                                                                                                                                                                                       |
+| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`        | `number \| null`    | HTTP status of the final response. `null` if your pipeline has none. Page status then treats it as a 200; the block check behind `isBlocked` and `isWin` skips its status rules, so an empty body with no status is not counted as a block. |
+| `html`          | `string`            | The body decoded to text.                                                                                                                                                                                                                   |
+| `finalUrl`      | `string \| null`    | Optional. URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                              |
+| `attemptErrors` | `readonly string[]` | Optional. Errors the attempt raised. Any entry makes `isWin` false.                                                                                                                                                                         |
+| `options`       | `ValidityOptions`   | Optional. See below.                                                                                                                                                                                                                        |
 
 Throws a `TypeError` if `html` is not a string and a `RangeError` if `status` is not an integer
 from 100 to 999 or `null`. A request that failed before any response arrived has no status and

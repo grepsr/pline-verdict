@@ -121,7 +121,7 @@ The checks try to avoid flagging real pages that merely mention or load these pr
 A short page that shows a heading and a sentence is treated as rendered however many scripts
 it loads.
 
-## Using it with your fetcher
+## Using it with your pipeline
 
 Anything that gives you a status and the HTML as a string will do.
 
@@ -176,13 +176,13 @@ if check_scrape_validity(status=response.status_code, html=response.text).is_win
 
 All arguments are keyword-only.
 
-| Argument         | Type                      | Notes                                                                                                                                                                                                                                        |
-| ---------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`         | `int \| None`             | HTTP status of the final response. `None` if your fetcher has none. Page status then treats it as a 200; the block check behind `is_blocked` and `is_win` skips its status rules, so an empty body with no status is not counted as a block. |
-| `html`           | `str`                     | The body decoded to text.                                                                                                                                                                                                                    |
-| `final_url`      | `str \| None`             | URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                                         |
-| `attempt_errors` | `Sequence[str]`           | Errors the attempt raised. Any entry makes `is_win` false.                                                                                                                                                                                   |
-| `options`        | `ValidityOptions \| None` | See below.                                                                                                                                                                                                                                   |
+| Argument         | Type                      | Notes                                                                                                                                                                                                                                         |
+| ---------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`         | `int \| None`             | HTTP status of the final response. `None` if your pipeline has none. Page status then treats it as a 200; the block check behind `is_blocked` and `is_win` skips its status rules, so an empty body with no status is not counted as a block. |
+| `html`           | `str`                     | The body decoded to text.                                                                                                                                                                                                                     |
+| `final_url`      | `str \| None`             | URL after redirects. Only read when the status is a redirect, to recognise a redirect that ended on a challenge URL.                                                                                                                          |
+| `attempt_errors` | `Sequence[str]`           | Errors the attempt raised. Any entry makes `is_win` false.                                                                                                                                                                                    |
+| `options`        | `ValidityOptions \| None` | See below.                                                                                                                                                                                                                                    |
 
 Raises `TypeError` if `html` is not a `str` or `status` is not an `int` (or `None`), and
 `ValueError` if `status` is outside 100 to 999. A request that failed before any response

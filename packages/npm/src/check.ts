@@ -5,14 +5,14 @@ import type { ValidityOptions } from './support/options.js';
 import { htmlSuggestsJsShell, htmlSuggestsPartialRender } from './strategy/shell.js';
 import { isBlank, trimWhitespace } from './support/text.js';
 
-/** The status assumed when the fetcher did not report one. */
+/** The status assumed when the pipeline did not report one. */
 const STATUS_WHEN_UNKNOWN = 200;
 const MIN_HTTP_STATUS = 100;
 const MAX_HTTP_STATUS = 999;
 
 export interface ScrapeValidityInput {
   /**
-   * HTTP status of the final response. `null` when the fetcher has none to give
+   * HTTP status of the final response. `null` when the pipeline has none to give
    * (for example HTML read out of a browser page). A `null` status is judged as a
    * 200 for the page status, while the block check behind `isBlocked` and
    * `isWin` skips its status-dependent rules.

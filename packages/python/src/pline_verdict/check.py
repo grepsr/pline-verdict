@@ -9,7 +9,7 @@ from .strategy.shell import html_suggests_js_shell, html_suggests_partial_render
 from .support.options import ValidityOptions, resolve
 from .support.text import is_blank, trim_whitespace
 
-#: The status assumed when the fetcher did not report one.
+#: The status assumed when the pipeline did not report one.
 _STATUS_WHEN_UNKNOWN = 200
 _MIN_HTTP_STATUS = 100
 _MAX_HTTP_STATUS = 999
@@ -77,7 +77,7 @@ def check_scrape_validity(
     call (twice when ``status`` is ``None``) and the shell check at most once.
 
     Args:
-        status: HTTP status of the final response. ``None`` when the fetcher has
+        status: HTTP status of the final response. ``None`` when the pipeline has
             none to give (for example HTML read out of a browser page). ``None`` is
             judged as a 200 for the page status, while the block check behind
             ``is_blocked`` and ``is_win`` skips its status-dependent rules.
