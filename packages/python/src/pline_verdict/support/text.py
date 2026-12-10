@@ -17,7 +17,6 @@ UNICODE_WHITESPACE = (
     "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
     "\u2028\u2029\u202f\u205f\u3000"
 )
-_WHITESPACE_SET = frozenset(UNICODE_WHITESPACE)
 
 #: The ``White_Space`` code points as the inside of a regex character class.
 WHITESPACE_CLASS = r"\t\n\x0b\x0c\r \x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000"
@@ -30,6 +29,9 @@ _NON_ASCII_WHITESPACE = regex.compile(
 # A word character: Unicode Alphabetic, or Numeric (Nd, Nl, No).
 _NON_ALPHANUMERIC_RUN = regex.compile(r"[^\p{Alphabetic}\p{Nd}\p{Nl}\p{No}]+")
 _CLOSED_TAG = regex.compile(r"<[^>]*>")
+#: A ``<script>``, ``<style>``, ``<noscript>``, ``<template>`` or ``<svg>`` block; an
+#: unclosed one runs to the end.
+_HIDDEN_BLOCK = regex.compile(r"<(script|style|noscript|template|svg).*?(?:</\1>|\Z)", regex.S)
 
 
 def utf8_byte_length(text: str) -> int:
@@ -37,11 +39,6 @@ def utf8_byte_length(text: str) -> int:
     if text.isascii():
         return len(text)
     return len(text.encode("utf-8", "surrogatepass"))
-
-
-def is_unicode_whitespace(char: str) -> bool:
-    """Whether ``char`` has the Unicode ``White_Space`` property."""
-    return char in _WHITESPACE_SET
 
 
 def trim_whitespace(text: str) -> str:
@@ -88,50 +85,12 @@ def non_ascii_whitespace_bytes_saved(text: str) -> int:
     return saved
 
 
-_HIDDEN_BLOCKS = (
-    ("<script", "</script>"),
-    ("<style", "</style>"),
-    ("<noscript", "</noscript>"),
-    ("<template", "</template>"),
-    ("<svg", "</svg>"),
-)
-
-
-def _strip_hidden_blocks(lower: str) -> str:
-    """The markup with ``<script>``, ``<style>``, ``<noscript>``, ``<template>`` and
-    ``<svg>`` blocks cut out."""
-    next_open = [lower.find(opening) for opening, _ in _HIDDEN_BLOCKS]
-    kept: list[str] = []
-    cursor = 0
-    while True:
-        earliest = -1
-        for kind, (opening, _) in enumerate(_HIDDEN_BLOCKS):
-            position = next_open[kind]
-            if position != -1 and position < cursor:
-                position = lower.find(opening, cursor)
-                next_open[kind] = position
-            if position != -1 and (earliest == -1 or position < next_open[earliest]):
-                earliest = kind
-        if earliest == -1:
-            kept.append(lower[cursor:])
-            break
-        block_start = next_open[earliest]
-        closing = _HIDDEN_BLOCKS[earliest][1]
-        kept.append(lower[cursor:block_start])
-        block_end = lower.find(closing, block_start)
-        if block_end == -1:
-            # An unclosed hidden block hides everything after it.
-            break
-        cursor = block_end + len(closing)
-    return "".join(kept)
-
-
 def visible_text_len(lower: str) -> int:
     """Characters a viewer would read: hidden blocks and tags removed, whitespace collapsed.
 
     ``lower`` must already be ASCII-lowercased.
     """
-    stripped = _strip_hidden_blocks(lower)
+    stripped = _HIDDEN_BLOCK.sub("", lower)
     # An unclosed `<` opens a tag that runs to the end: nothing after it is text.
     unclosed = stripped.find("<", stripped.rfind(">") + 1)
     if unclosed != -1:

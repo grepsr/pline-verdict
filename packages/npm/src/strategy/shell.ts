@@ -10,7 +10,7 @@ import {
   asciiLowercase,
   countOccurrences,
   indexOfAsciiCaseInsensitive,
-  isUnicodeWhitespace,
+  nonAsciiWhitespaceBytesSaved,
   trimWhitespace,
   trimWhitespaceStart,
   truncateToChars,
@@ -313,17 +313,9 @@ export function stripHtmlComments(markup: string): string {
 export function bodyTextLooksSparse(lower: string): boolean {
   const bodyStart = Math.max(lower.indexOf('<body'), 0);
   const body = bodyStart === 0 ? lower : lower.slice(bodyStart);
-  let bytesSavedByWhitespace = 0;
-  for (let index = 0; index < body.length; index += 1) {
-    const codeUnit = body.charCodeAt(index);
-    if (codeUnit > 0x7f && isUnicodeWhitespace(codeUnit)) {
-      // Replaced by a one-byte space: U+0085 and U+00A0 are two bytes, the rest three.
-      bytesSavedByWhitespace += codeUnit < 0x800 ? 1 : 2;
-    }
-  }
   const normalizedBytes =
     utf8ByteLength(body) -
-    bytesSavedByWhitespace +
+    nonAsciiWhitespaceBytesSaved(body) +
     countOccurrences(body, SCRIPT_OPEN) +
     countOccurrences(body, '<div');
   return normalizedBytes < SPARSE_BODY_MARKUP_MAX_BYTES;

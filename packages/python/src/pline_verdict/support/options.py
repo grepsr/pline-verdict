@@ -19,8 +19,8 @@ class ValidityOptions:
 
     antibot_status_bypass_min_bytes: int = DEFAULT_ANTIBOT_STATUS_BYPASS_MIN_BYTES
     """Minimum body size, in UTF-8 bytes, at which a 403/418/429/503 response is
-    judged by its body instead of its status. Smaller bodies are reported as
-    ``http_status:<code>``."""
+    judged by its body instead of its status. A smaller body with one of those
+    statuses counts as blocked."""
 
     def __post_init__(self) -> None:
         value = self.antibot_status_bypass_min_bytes

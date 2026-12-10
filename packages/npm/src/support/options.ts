@@ -6,8 +6,8 @@ export const DEFAULT_ANTIBOT_STATUS_BYPASS_MIN_BYTES = 20_000;
 export interface ValidityOptions {
   /**
    * Minimum body size, in UTF-8 bytes, at which a 403/418/429/503 response is
-   * judged by its body instead of its status. Smaller bodies are reported as
-   * `http_status:<code>`. Defaults to 20000.
+   * judged by its body instead of its status. A smaller body with one of those
+   * statuses counts as blocked. Defaults to 20000.
    */
   antibotStatusBypassMinBytes?: number;
 }
