@@ -90,6 +90,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
         with:
+          # Keep within the uv_build range in pyproject.toml's [build-system].
           version: '0.12.16'
           python-version: ${{ matrix.python }}
           enable-cache: true

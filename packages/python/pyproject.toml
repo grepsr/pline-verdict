@@ -1,6 +1,7 @@
 [build-system]
-requires = ["hatchling>=1.26"]
-build-backend = "hatchling.build"
+# Keep the upper bound on the uv minor version used in CI and bump the two together.
+requires = ["uv_build>=0.12.16,<0.13"]
+build-backend = "uv_build"
 
 [project]
 name = "pline-verdict"
@@ -46,12 +47,6 @@ dev = ["pytest>=8", "mypy>=1.13", "ruff~=0.17.0"]
 [tool.uv]
 # The lockfile format and `uv build`/`uv sync --locked` behaviour this repository relies on.
 required-version = ">=0.12"
-
-[tool.hatch.build.targets.sdist]
-include = ["src", "README.md", "LICENSE"]
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/pline_verdict"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
