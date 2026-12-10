@@ -88,27 +88,22 @@ jobs:
         python: ['3.11', '3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: astral-sh/setup-uv@v10
         with:
+          version: '0.12.16'
           python-version: ${{ matrix.python }}
-          cache: pip
-          cache-dependency-path: packages/python/pyproject.toml
+          enable-cache: true
+          cache-dependency-glob: packages/python/uv.lock
       # rs-trafilatura publishes a prebuilt wheel only for CPython 3.12 on Linux
-      # x86_64; on other versions pip builds it from source, which needs Rust
-      # (preinstalled on GitHub's Ubuntu runners).
-      - name: Install the package and the development tools
-        # `--group` needs pip 25.1 or later.
-        run: |
-          python -m pip install -U pip
-          python -m pip install -e . --group dev
-      - run: ruff format --check .
-      - run: ruff check .
-      - run: mypy
-      - run: pytest -q
+      # x86_64; on other versions uv builds it from source, which needs Rust
+      # (preinstalled on GitHub's Ubuntu runners). The built wheel is kept in uv's cache.
+      - name: Install the package and the development tools from uv.lock
+        run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest -q
       - name: Build the sdist and wheel
-        run: python -m build
+        run: uv build
       - name: Smoke-test the wheel in a clean environment
-        run: |
-          python -m venv /tmp/smoke
-          /tmp/smoke/bin/pip install dist/*.whl
-          cd /tmp && /tmp/smoke/bin/python "$GITHUB_WORKSPACE/packages/python/scripts/smoke.py"
+        run: uv run --isolated --no-project --with dist/*.whl python scripts/smoke.py

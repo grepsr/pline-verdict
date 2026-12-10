@@ -1,26 +1,35 @@
 # Code style: Python package
 
-Formatting is automated; nothing here needs to be done by hand. Run `ruff format . && ruff check
---fix .` before committing, and the full set below to see what CI will see.
+Formatting is automated; nothing here needs to be done by hand. Run `uv run ruff format . && uv run
+ruff check --fix .` before committing, and the full set below to see what CI will see.
 
 ## Tools
 
-| Tool                                                    | Config                             | Run                               |
-| ------------------------------------------------------- | ---------------------------------- | --------------------------------- |
-| [Ruff](https://docs.astral.sh/ruff/) formatter          | `[tool.ruff.format]` in pyproject  | `ruff format .` / `ruff format --check .` |
-| Ruff linter (includes import sorting)                   | `[tool.ruff.lint]` in pyproject    | `ruff check .` / `ruff check --fix .` |
-| [mypy](https://mypy-lang.org), strict                   | `[tool.mypy]` in pyproject         | `mypy`                            |
-| pytest                                                  | `[tool.pytest.ini_options]`        | `pytest`                          |
+| Tool                                           | Config                            | Run                                                     |
+| ---------------------------------------------- | --------------------------------- | ------------------------------------------------------- |
+| [Ruff](https://docs.astral.sh/ruff/) formatter | `[tool.ruff.format]` in pyproject | `uv run ruff format .` / `uv run ruff format --check .` |
+| Ruff linter (includes import sorting)          | `[tool.ruff.lint]` in pyproject   | `uv run ruff check .` / `uv run ruff check --fix .`     |
+| [mypy](https://mypy-lang.org), strict          | `[tool.mypy]` in pyproject        | `uv run mypy`                                           |
+| pytest                                         | `[tool.pytest.ini_options]`       | `uv run pytest`                                         |
 
-Install them with the package: `pip install -U pip && pip install -e . --group dev` (pip 25.1 or
-later). Ruff is pinned to a minor version, so formatting does not change under you between
-releases.
+The project is managed with [uv](https://docs.astral.sh/uv/). `uv sync` creates `.venv` with
+Python 3.12 (from `.python-version`), the package in editable mode and the tools above, at the
+exact versions in `uv.lock`; `uv run <command>` syncs first, so it is always current. After
+changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock` with it;
+`uv lock --upgrade` moves every dependency to its newest allowed version. Ruff is also held to
+one minor version in `pyproject.toml`, so formatting does not change under you between releases.
 
-CI runs, in this order: `ruff format --check .`, `ruff check .`, `mypy`, `pytest`, then builds the
-wheel and smoke-tests it in a clean environment.
+To run the tests on another supported version: `uv run --python 3.11 pytest`. On any version
+but 3.12, uv builds rs-trafilatura from source, which needs a Rust toolchain.
+
+CI installs with `uv sync --locked` (it fails if `uv.lock` is out of date with `pyproject.toml`),
+then runs, in this order: `ruff format --check .`, `ruff check .`, `mypy`, `pytest`, then builds the
+wheel with `uv build` and smoke-tests it in a clean environment.
 
 ### Editor setup
 
+- Select `packages/python/.venv/bin/python` (created by `uv sync`) as the project's interpreter,
+  so the editor sees the same package and tool versions as CI.
 - Install the Ruff extension for your editor, make it the Python formatter, and enable format on
   save and "fix all" / "organize imports" on save. It reads the settings from `pyproject.toml`.
 - Point the editor's type checker at mypy (or use its mypy extension) so strict typing errors

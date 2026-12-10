@@ -1,6 +1,6 @@
 # Formats and lints each package with its own tools before a commit.
-# Set up once: `pip install pre-commit && pre-commit install`, with each package's
-# development tools installed (see packages/npm/STYLE.md and packages/python/STYLE.md).
+# Set up once: `uv tool install pre-commit && pre-commit install` (or install pre-commit with
+# pip), with each package's development tools installed (see packages/npm/STYLE.md and packages/python/STYLE.md).
 # Run on everything: `pre-commit run --all-files`.
 repos:
   - repo: local
@@ -20,12 +20,12 @@ repos:
       - id: python-format
         name: Python package — Ruff format
         language: system
-        entry: bash -c 'cd packages/python && ruff format .'
+        entry: bash -c 'cd packages/python && uv run ruff format .'
         files: ^packages/python/
         pass_filenames: false
       - id: python-lint
         name: Python package — Ruff lint
         language: system
-        entry: bash -c 'cd packages/python && ruff check --fix .'
+        entry: bash -c 'cd packages/python && uv run ruff check --fix .'
         files: ^packages/python/
         pass_filenames: false

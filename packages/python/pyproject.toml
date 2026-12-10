@@ -40,7 +40,12 @@ Repository = "https://github.com/grepsr/pline-verdict"
 Issues = "https://github.com/grepsr/pline-verdict/issues"
 
 [dependency-groups]
-dev = ["pytest>=8", "mypy>=1.13", "ruff~=0.17.0", "build>=1.2"]
+# Installed by `uv sync`; exact versions are pinned in uv.lock.
+dev = ["pytest>=8", "mypy>=1.13", "ruff~=0.17.0"]
+
+[tool.uv]
+# The lockfile format and `uv build`/`uv sync --locked` behaviour this repository relies on.
+required-version = ">=0.12"
 
 [tool.hatch.build.targets.sdist]
 include = ["src", "README.md", "LICENSE"]

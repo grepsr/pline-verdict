@@ -257,15 +257,16 @@ hammering a site that has said no. Respect the terms of the sites you fetch, the
 
 ## Development
 
+Development uses [uv](https://docs.astral.sh/uv/getting-started/installation/):
+
 ```sh
-python -m venv .venv && . .venv/bin/activate
-pip install -U pip && pip install -e . --group dev
-pytest            # unit tests
-ruff check . && ruff format --check . && mypy
+uv sync           # .venv with the package and its tools, pinned by uv.lock
+uv run pytest     # unit tests
+uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 
 [STYLE.md](https://github.com/grepsr/pline-verdict/blob/main/packages/python/STYLE.md) covers formatting
-and code conventions; `ruff format . && ruff check --fix .` applies them.
+and code conventions; `uv run ruff format . && uv run ruff check --fix .` applies them.
 
 Layout: `check.py` is `check_scrape_validity`, `antibot.py` the anti-bot detection,
 `strategy/` the page-status, JavaScript-shell and partial-render checks (one module per concern), and
