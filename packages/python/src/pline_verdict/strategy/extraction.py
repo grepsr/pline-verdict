@@ -28,8 +28,8 @@ def _trafilatura() -> ModuleType:
                 'pline-verdict: the content extractor (PyPI package "rs-trafilatura") could not be '
                 f"loaded on {platform.system()}-{platform.machine()} with Python "
                 f"{platform.python_version()}. It publishes a prebuilt wheel only for CPython 3.12 "
-                "on Linux x86_64; elsewhere pip builds it from source, which needs a Rust "
-                "toolchain (https://rustup.rs). Install one, then reinstall rs-trafilatura."
+                "on Linux x86_64; elsewhere pip builds it from source, which needs Rust 1.86 or "
+                "later (https://rustup.rs). Install it, then reinstall rs-trafilatura."
             ) from error
         _binding = rs_trafilatura
     return _binding

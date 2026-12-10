@@ -35,13 +35,22 @@ Python 3.11 to 3.13. Fully typed.
 One check, the second opinion on sparse pages described under
 [JavaScript shells](#javascript-shells), runs the
 [`rs-trafilatura`](https://pypi.org/project/rs-trafilatura/) content extractor, a compiled
-extension. It is only loaded when a page reaches that check.
+extension that pip installs with the package. It is only loaded when a page reaches that check,
+but it has to install either way.
 
-> **Platform note.** `rs-trafilatura` currently publishes a prebuilt wheel only for CPython 3.12
-> on Linux x86_64 (glibc 2.34 or later). Everywhere else pip builds it from source, which needs
-> a Rust toolchain ([rustup.rs](https://rustup.rs)) and takes a few minutes the first time.
-> Python 3.14 is not supported yet: that build fails there, because `rs-trafilatura` 0.1.1 uses
-> a PyO3 version that stops at Python 3.13.
+### When you need Rust
+
+`rs-trafilatura` publishes a prebuilt wheel for one combination only. Everywhere else pip
+compiles it from source, which needs Rust 1.86 or later ([rustup.rs](https://rustup.rs)) and
+takes a few minutes the first time. Without Rust, `pip install pline-verdict` fails.
+
+| Python     | Linux x86_64 (glibc 2.34 or later) | macOS, Windows, other Linux |
+| ---------- | ---------------------------------- | --------------------------- |
+| 3.12       | installs directly                  | needs Rust 1.86+            |
+| 3.11, 3.13 | needs Rust 1.86+                   | needs Rust 1.86+            |
+
+Python 3.14 is not supported yet: the build fails there, because `rs-trafilatura` 0.1.1 uses a
+PyO3 version that stops at Python 3.13.
 
 ## What you get back
 

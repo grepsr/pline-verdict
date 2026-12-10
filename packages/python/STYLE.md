@@ -20,7 +20,7 @@ changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock` wi
 one minor version in `pyproject.toml`, so formatting does not change under you between releases.
 
 To run the tests on another supported version (3.11 or 3.13): `uv run --python 3.11 pytest`. On any version
-but 3.12, uv builds rs-trafilatura from source, which needs a Rust toolchain.
+but 3.12, uv builds rs-trafilatura from source, which needs Rust 1.86 or later.
 
 CI installs with `uv sync --locked` (it fails if `uv.lock` is out of date with `pyproject.toml`),
 then runs, in this order: `ruff format --check .`, `ruff check .`, `mypy`, `pytest`, then builds the

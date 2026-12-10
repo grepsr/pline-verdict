@@ -16,6 +16,10 @@ The same checks are published for two languages, and both give the same answers:
 | [`@pline/pline-verdict`](packages/npm) | `npm install @pline/pline-verdict` | [packages/npm/README.md](packages/npm)       |
 | [`pline-verdict`](packages/python)     | `pip install pline-verdict`        | [packages/python/README.md](packages/python) |
 
+The Python package installs directly on CPython 3.12 on Linux x86_64. On Python 3.11 and 3.13,
+and on macOS, Windows or other Linux, it needs Rust 1.86 or later to build its content extractor;
+see [When you need Rust](packages/python#when-you-need-rust).
+
 ## Features
 
 - **Anti-bot detection:** challenge and denial pages from Cloudflare, Akamai, DataDome,
@@ -49,7 +53,7 @@ if not result.is_win:
 JavaScript:
 
 ```js
-import { checkScrapeValidity } from "@pline/pline-verdict";
+import { checkScrapeValidity } from '@pline/pline-verdict';
 
 const result = checkScrapeValidity({
   status: response.status,
