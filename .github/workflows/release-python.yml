@@ -1,0 +1,107 @@
+# Publishes the Python package.
+#   - Push a tag `python-v<version>` (matching pyproject.toml) to publish to PyPI.
+#   - Run it by hand (Actions → Release Python package → Run workflow) to publish to
+#     TestPyPI instead, as a rehearsal.
+#
+# Uses trusted publishing (OIDC): PyPI trusts this workflow, so no API token is stored.
+# One-time setup, before the first release:
+#   1. GitHub: Settings → Environments → create `pypi` and `testpypi`. Add required
+#      reviewers to `pypi` if every release should need an approval.
+#   2. PyPI: https://pypi.org/manage/account/publishing/ → "Add a new pending publisher":
+#      project `pline-verdict`, owner `grepsr`, repository `pline-verdict`,
+#      workflow `release-python.yml`, environment `pypi`.
+#   3. TestPyPI: the same at https://test.pypi.org/manage/account/publishing/, with
+#      environment `testpypi`.
+name: Release Python package
+
+on:
+  push:
+    tags: ['python-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/python
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # setup-uv publishes only exact release tags, no floating major tag such as `v10`.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          # Keep within the uv_build range in pyproject.toml's [build-system].
+          version: '0.12.16'
+          # The one version rs-trafilatura ships a prebuilt wheel for. The wheel built
+          # here is pure Python, so it serves every supported version.
+          python-version: '3.12'
+          enable-cache: true
+          cache-dependency-glob: packages/python/uv.lock
+      - name: Check the tag matches the package version
+        if: github.event_name == 'push'
+        run: |
+          version="$(uv version --short)"
+          if [ "$GITHUB_REF_NAME" != "python-v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match pyproject.toml version $version; expected python-v$version."
+            exit 1
+          fi
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run pytest -q
+      - name: Build the sdist and wheel
+        run: uv build
+      - name: Smoke-test the wheel in a clean environment
+        run: uv run --isolated --no-project --with dist/*.whl python scripts/smoke.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: packages/python/dist
+          retention-days: 7
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/pline-verdict
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # An index accepts each version once; a second rehearsal of the same
+          # version skips the upload instead of failing.
+          skip-existing: true
+
+  publish-pypi:
+    name: Publish to PyPI
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pline-verdict
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: dist
+      # Also uploads signed attestations of where the files were built.
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
