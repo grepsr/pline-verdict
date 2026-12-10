@@ -20,4 +20,12 @@ describe('pageStatusIsSuccess', () => {
     expect(pageStatusIsSuccess(500, REAL_PAGE)).toBe(false);
     expect(pageStatusIsSuccess(410, REAL_PAGE)).toBe(false);
   });
+
+  it('rejects invalid options even when the status alone decides', () => {
+    expect(() => pageStatusIsSuccess(200, REAL_PAGE, { antibotStatusBypassMinBytes: -5 })).toThrow(
+      RangeError,
+    );
+    const notAnObject = 5 as unknown as Parameters<typeof pageStatusIsSuccess>[2];
+    expect(() => pageStatusIsSuccess(200, REAL_PAGE, notAnObject)).toThrow(TypeError);
+  });
 });

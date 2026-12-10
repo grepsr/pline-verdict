@@ -180,8 +180,9 @@ node -e '
 | `attemptErrors` | `readonly string[]` | Optional. Errors the attempt raised. Any entry makes `isWin` false.                                                                                                                                                                         |
 | `options`       | `ValidityOptions`   | Optional. See below.                                                                                                                                                                                                                        |
 
-Throws a `TypeError` if `html` is not a string and a `RangeError` if `status` is not an integer
-from 100 to 999 or `null`. A request that failed before any response arrived has no status and
+Throws a `TypeError` if `html` is not a string, `attemptErrors` is not an array or `options` is
+not an object, and a `RangeError` if `status` is not an integer from 100 to 999 or `null`, or an
+option is out of range. A request that failed before any response arrived has no status and
 no HTML to judge; treat it as failed without calling this.
 
 ### Options

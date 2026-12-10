@@ -245,6 +245,26 @@ describe('checkScrapeValidity input checks', () => {
     }
   });
 
+  it('rejects attemptErrors that is not an array', () => {
+    for (const attemptErrors of ['', 'timeout', { length: 0 }]) {
+      const input = {
+        status: 200,
+        html: fixture('article'),
+        attemptErrors,
+      } as unknown as Parameters<typeof checkScrapeValidity>[0];
+      expect(() => checkScrapeValidity(input)).toThrow(TypeError);
+    }
+  });
+
+  it('rejects options that are not an object', () => {
+    for (const options of [5, 'strict', null, []]) {
+      const input = { status: 200, html: fixture('article'), options } as unknown as Parameters<
+        typeof checkScrapeValidity
+      >[0];
+      expect(() => checkScrapeValidity(input)).toThrow(TypeError);
+    }
+  });
+
   it('judges a missing status as unknown', () => {
     const input = { html: fixture('article') } as Parameters<typeof checkScrapeValidity>[0];
     expect(checkScrapeValidity(input).isWin).toBe(true);

@@ -71,10 +71,11 @@ def check_scrape_validity(
 
     ``is_win`` requires, in this order: a page status, no error raised by the
     attempt, no anti-bot block, and HTML that is not an unrendered JavaScript
-    shell. Each step runs only if the ones before it passed, so the costly shell
-    check (which may run the content extractor) is skipped once the answer is
-    known. The other fields reuse the same results: the block check runs once per
-    call (twice when ``status`` is ``None``) and the shell check at most once.
+    shell. The block check runs once per call (twice when ``status`` is ``None``).
+    The shell check, the costly one because it may run the content extractor, runs
+    at most once and is skipped only on a block page, where ``is_js_shell`` is
+    ``None``. On any other failure (a 5xx, an attempt error) it still runs, to fill
+    ``is_js_shell``.
 
     Args:
         status: HTTP status of the final response. ``None`` when the pipeline has
@@ -90,15 +91,19 @@ def check_scrape_validity(
 
     Raises:
         TypeError: ``html`` is not a ``str``, ``status`` is not an ``int`` or ``None``
-            (``bool`` included), ``attempt_errors`` is a single string, or
-            ``options`` is not a :class:`ValidityOptions`.
+            (``bool`` included), ``attempt_errors`` is a single string or not a
+            sequence (a generator, say), or ``options`` is not a
+            :class:`ValidityOptions`.
         ValueError: ``status`` is outside 100 to 999.
     """
     if not isinstance(html, str):
         raise TypeError(f"html must be a str, received {type(html).__name__}")
     effective_status = _effective_status(status)
-    if isinstance(attempt_errors, str):
-        raise TypeError("attempt_errors must be a sequence of strings, not a single string")
+    if isinstance(attempt_errors, str) or not isinstance(attempt_errors, Sequence):
+        raise TypeError(
+            "attempt_errors must be a sequence of strings such as a list or tuple, received "
+            f"{type(attempt_errors).__name__}"
+        )
     resolved = resolve(options)
     trimmed = trim_whitespace(html)
 

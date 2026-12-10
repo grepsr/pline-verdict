@@ -186,8 +186,9 @@ All arguments are keyword-only.
 | `attempt_errors` | `Sequence[str]`           | Errors the attempt raised. Any entry makes `is_win` false.                                                                                                                                                                                    |
 | `options`        | `ValidityOptions \| None` | See below.                                                                                                                                                                                                                                    |
 
-Raises `TypeError` if `html` is not a `str` or `status` is not an `int` (or `None`), and
-`ValueError` if `status` is outside 100 to 999. A request that failed before any response
+Raises `TypeError` if `html` is not a `str`, `status` is not an `int` (or `None`),
+`attempt_errors` is not a list, tuple or other sequence of strings, or `options` is not a
+`ValidityOptions`, and `ValueError` if `status` is outside 100 to 999. A request that failed before any response
 arrived has no status and no HTML to judge; treat it as failed without calling this.
 
 ### `ValidityOptions`

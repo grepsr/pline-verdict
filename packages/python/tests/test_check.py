@@ -230,5 +230,19 @@ class TestCheckScrapeValidityInputChecks:
         with pytest.raises(TypeError):
             check_scrape_validity(status=200, html=html)  # type: ignore[arg-type]
 
+    @pytest.mark.parametrize(
+        "attempt_errors",
+        ["timeout", iter(["timeout"]), (error for error in ["timeout"]), {"timeout"}],
+    )
+    def test_rejects_attempt_errors_that_is_not_a_sequence_of_strings(
+        self, attempt_errors: object
+    ) -> None:
+        with pytest.raises(TypeError):
+            check_scrape_validity(
+                status=200,
+                html=fixture("article"),
+                attempt_errors=attempt_errors,  # type: ignore[arg-type]
+            )
+
     def test_judges_a_missing_status_as_unknown(self) -> None:
         assert check_scrape_validity(status=None, html=fixture("article")).is_win is True

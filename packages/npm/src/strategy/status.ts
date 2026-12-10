@@ -1,7 +1,7 @@
 // Whether a status is one a real page is served with.
 
 import { isAntibotResponse } from '../antibot.js';
-import type { ValidityOptions } from '../support/options.js';
+import { resolveOptions, type ValidityOptions } from '../support/options.js';
 import { isBlank } from '../support/text.js';
 
 /**
@@ -14,7 +14,8 @@ export function pageStatusIsSuccess(
   html: string,
   options?: ValidityOptions,
 ): boolean {
+  const resolved = resolveOptions(options);
   return (
-    status < 400 || (status === 404 && !isBlank(html) && !isAntibotResponse(status, html, options))
+    status < 400 || (status === 404 && !isBlank(html) && !isAntibotResponse(status, html, resolved))
   );
 }

@@ -1,7 +1,7 @@
 // checkScrapeValidity: the verdict on one fetch attempt, composed from the individual checks.
 
 import { getAntibotReason, redirectChallengeReason } from './antibot.js';
-import type { ValidityOptions } from './support/options.js';
+import { resolveOptions, type ValidityOptions } from './support/options.js';
 import { htmlSuggestsJsShell, htmlSuggestsPartialRender } from './strategy/shell.js';
 import { isBlank, trimWhitespace } from './support/text.js';
 
@@ -74,11 +74,15 @@ function effectiveStatus(status: number | null | undefined): number {
  * not, what kind of failure is it?
  *
  * `isWin` requires, in this order: a page status, no error raised by the attempt,
- * no anti-bot block, and HTML that is not an unrendered JavaScript shell. Each step
- * runs only if the ones before it passed, so the costly shell check (which may run
- * the content extractor) is skipped once the answer is known. The other fields
- * reuse the same results: the block check runs once per call (twice when `status`
- * is `null`, as described below) and the shell check at most once.
+ * no anti-bot block, and HTML that is not an unrendered JavaScript shell. The block
+ * check runs once per call (twice when `status` is `null`, as described below). The
+ * shell check, the costly one because it may run the content extractor, runs at most
+ * once and is skipped only on a block page, where `isJsShell` is `null`. On any other
+ * failure (a 5xx, an attempt error) it still runs, to fill `isJsShell`.
+ *
+ * Throws a `TypeError` when `html` is not a string, `attemptErrors` is not an array or
+ * `options` is not an object, and a `RangeError` when `status` or an option is out of
+ * range.
  */
 export function checkScrapeValidity(input: ScrapeValidityInput): ScrapeValidityResult {
   const { html, options } = input;
@@ -87,17 +91,23 @@ export function checkScrapeValidity(input: ScrapeValidityInput): ScrapeValidityR
   }
   const status = effectiveStatus(input.status);
   const attemptErrors = input.attemptErrors ?? [];
+  if (!Array.isArray(attemptErrors)) {
+    throw new TypeError(
+      `attemptErrors must be an array of strings, received ${typeof attemptErrors}`,
+    );
+  }
+  const resolved = resolveOptions(options);
   const trimmed = trimWhitespace(html);
 
   // The block check, read two ways. Page status judges an unknown status as 200.
   // The verdict and `isBlocked` judge the status as reported: when it is unknown,
   // the status-dependent rules are skipped. With a known status the two are the same
   // check, so it runs once.
-  const blockReason = getAntibotReason(status, html, options);
+  const blockReason = getAntibotReason(status, html, resolved);
   const isBlockPage = blockReason !== null;
   const reportedBlockReason =
     input.status === null || input.status === undefined
-      ? getAntibotReason(null, html, options)
+      ? getAntibotReason(null, html, resolved)
       : blockReason;
   const isBlocked =
     reportedBlockReason !== null ||

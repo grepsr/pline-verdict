@@ -12,15 +12,27 @@ export interface ValidityOptions {
   antibotStatusBypassMinBytes?: number;
 }
 
-export function antibotStatusBypassMinBytes(options: ValidityOptions | undefined): number {
-  const configured = options?.antibotStatusBypassMinBytes;
+/**
+ * `options` with every default filled in. Throws when `options` is not an object or a
+ * field is invalid, so a bad value fails on every call, not only on calls that read it.
+ */
+export function resolveOptions(options: ValidityOptions | undefined): Required<ValidityOptions> {
+  if (options === undefined) {
+    return { antibotStatusBypassMinBytes: DEFAULT_ANTIBOT_STATUS_BYPASS_MIN_BYTES };
+  }
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+    throw new TypeError(
+      `options must be an object, received ${options === null ? 'null' : typeof options}`,
+    );
+  }
+  const configured = options.antibotStatusBypassMinBytes;
   if (configured === undefined) {
-    return DEFAULT_ANTIBOT_STATUS_BYPASS_MIN_BYTES;
+    return { antibotStatusBypassMinBytes: DEFAULT_ANTIBOT_STATUS_BYPASS_MIN_BYTES };
   }
   if (!Number.isSafeInteger(configured) || configured < 0) {
     throw new RangeError(
       `antibotStatusBypassMinBytes must be a non-negative integer, received ${String(configured)}`,
     );
   }
-  return configured;
+  return { antibotStatusBypassMinBytes: configured };
 }

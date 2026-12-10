@@ -1,6 +1,6 @@
 // Anti-bot detection: WAF, CAPTCHA and challenge pages, and statuses a WAF answers with.
 
-import { antibotStatusBypassMinBytes, type ValidityOptions } from './support/options.js';
+import { resolveOptions, type ValidityOptions } from './support/options.js';
 import { unicodeRegex, unicodeRegexAnyOf } from './support/unicode-regex.js';
 import {
   asciiLowercase,
@@ -280,7 +280,7 @@ export function getAntibotReason(
   html: string,
   options?: ValidityOptions,
 ): string | null {
-  const statusBypassMinBytes = antibotStatusBypassMinBytes(options);
+  const statusBypassMinBytes = resolveOptions(options).antibotStatusBypassMinBytes;
   const snippet = truncateToChars(html, ANTI_BOT_HTML_PREFIX_CHARS);
   const htmlTotalBytes = utf8ByteLength(html);
   let statusReason: string | null = null;
