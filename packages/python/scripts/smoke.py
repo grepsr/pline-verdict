@@ -1,6 +1,7 @@
 # Imports the installed package the way a user does and checks it against the
-# repository's golden fixtures. Run it from outside the source tree, against a
-# wheel installed into a clean environment.
+# repository's golden fixtures. Run it against the built wheel in a throwaway
+# environment, never the source tree:
+#   uv build && uv run --isolated --no-project --with dist/*.whl python scripts/smoke.py
 from __future__ import annotations
 
 import json
