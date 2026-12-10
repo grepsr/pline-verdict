@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Contact us | Harbour Museum</title>
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+  </head>
+  <body>
+    <header><a href="/">Harbour Museum</a></header>
+    <main>
+      <h1>Contact us</h1>
+      <p>
+        Questions about a visit, a school booking or an object in the collection are all welcome.
+        Use the form below and the right team will reply, usually within three working days.
+      </p>
+      <form action="/contact" method="post">
+        <label>Your name <input name="name" /></label>
+        <label>Email address <input name="email" type="email" /></label>
+        <label>Message <textarea name="message"></textarea></label>
+        <div class="g-recaptcha" data-sitekey="placeholder-site-key"></div>
+        <button type="submit">Send message</button>
+      </form>
+      <p>
+        You can also write to us at Harbour Museum, Quay Road, or telephone the front desk during
+        opening hours.
+      </p>
+    </main>
+  </body>
+</html>

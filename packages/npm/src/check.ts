@@ -1,0 +1,122 @@
+// checkScrapeValidity: the verdict on one fetch attempt, composed from the individual checks.
+
+import { getAntibotReason, redirectChallengeReason } from './antibot.js';
+import type { ValidityOptions } from './support/options.js';
+import { htmlSuggestsJsShell, htmlSuggestsPartialRender } from './strategy/shell.js';
+import { isBlank, trimWhitespace } from './support/text.js';
+
+/** The status assumed when the fetcher did not report one. */
+const STATUS_WHEN_UNKNOWN = 200;
+const MIN_HTTP_STATUS = 100;
+const MAX_HTTP_STATUS = 999;
+
+export interface ScrapeValidityInput {
+  /**
+   * HTTP status of the final response. `null` when the fetcher has none to give
+   * (for example HTML read out of a browser page). A `null` status is judged as a
+   * 200 for the page status, while the block check behind `antiBotReason` and
+   * `isWin` skips its status-dependent rules.
+   */
+  status: number | null;
+  /** The response body, decoded to text. */
+  html: string;
+  /** URL the fetch ended on after redirects. Only read on a 3xx status. */
+  finalUrl?: string | null;
+  /**
+   * Errors this attempt raised itself: a timeout, a failed navigation, a
+   * crashed action. Any entry means the attempt is not a win, whatever the HTML.
+   */
+  attemptErrors?: readonly string[];
+  /** Thresholds. Every field has a default. */
+  options?: ValidityOptions;
+}
+
+export interface ScrapeValidityResult {
+  /** The response is the page that was asked for. False means: do not store or parse it. */
+  isWin: boolean;
+  /** The status is one a real page is served with: below 400, or a 404 with a real body. */
+  pageStatusSuccess: boolean;
+  /**
+   * `http_status:<code>`, `empty_body` or `challenge:<provider>`; `null` if not
+   * blocked. Judged with the status as given: when it is `null`, the
+   * status-dependent rules (status-only blocks, `empty_body`) are skipped.
+   */
+  antiBotReason: string | null;
+  /**
+   * The HTML is an application shell that needs JavaScript to show its content.
+   * `null` on a block page: the block already decides the verdict, so the
+   * shell check is not run there.
+   */
+  isJsShell: boolean | null;
+  /**
+   * The page rendered a skeleton over a large hydration payload. Informational:
+   * it does not make `isWin` false.
+   */
+  isPartialRender: boolean;
+}
+
+function effectiveStatus(status: number | null | undefined): number {
+  if (status === null || status === undefined) {
+    return STATUS_WHEN_UNKNOWN;
+  }
+  if (!Number.isInteger(status) || status < MIN_HTTP_STATUS || status > MAX_HTTP_STATUS) {
+    throw new RangeError(
+      `status must be an integer from ${MIN_HTTP_STATUS} to ${MAX_HTTP_STATUS}, or null when unknown; received ${String(status)}. ` +
+        'Report a transport failure through attemptErrors, not as a status.',
+    );
+  }
+  return status;
+}
+
+/**
+ * Judge one fetch attempt: is this response the page that was asked for, and if
+ * not, what kind of failure is it?
+ *
+ * `isWin` requires, in this order: a page status, no error raised by the attempt,
+ * no anti-bot block, and HTML that is not an unrendered JavaScript shell. Each step
+ * runs only if the ones before it passed, so the costly shell check (which may run
+ * the content extractor) is skipped once the answer is known. The other fields
+ * reuse the same results: the block check runs once per call (twice when `status`
+ * is `null`, as described below) and the shell check at most once.
+ */
+export function checkScrapeValidity(input: ScrapeValidityInput): ScrapeValidityResult {
+  const { html, options } = input;
+  if (typeof html !== 'string') {
+    throw new TypeError(`html must be a string, received ${html === null ? 'null' : typeof html}`);
+  }
+  const status = effectiveStatus(input.status);
+  const attemptErrors = input.attemptErrors ?? [];
+  const trimmed = trimWhitespace(html);
+
+  // The block reason, read two ways. Page status judges an unknown status as 200.
+  // The verdict and `antiBotReason` judge the status as reported: when it is unknown,
+  // the status-dependent rules are skipped. With a known status the two are the same
+  // check, so it runs once.
+  const blockReason = getAntibotReason(status, html, options);
+  const isBlockPage = blockReason !== null;
+  const reportedBlockReason =
+    input.status === null || input.status === undefined
+      ? getAntibotReason(null, html, options)
+      : blockReason;
+  const antiBotReason =
+    reportedBlockReason ?? redirectChallengeReason(input.status ?? null, input.finalUrl);
+  // `pageStatusIsSuccess`, reusing the block check above.
+  const pageStatusSuccess = status < 400 || (status === 404 && !isBlank(html) && !isBlockPage);
+
+  let jsShell: boolean | undefined;
+  const isJsShellPage = (): boolean => (jsShell ??= htmlSuggestsJsShell(trimmed));
+
+  // The verdict: each step only if the previous ones passed.
+  const verdictNeedsShell =
+    pageStatusSuccess && attemptErrors.length === 0 && antiBotReason === null;
+  const isWin = verdictNeedsShell && !isJsShellPage();
+
+  return {
+    isWin,
+    pageStatusSuccess,
+    antiBotReason,
+    // A block page already decides the verdict, so its shell check is skipped.
+    isJsShell: isBlockPage && !verdictNeedsShell ? null : isJsShellPage(),
+    isPartialRender: htmlSuggestsPartialRender(html),
+  };
+}

@@ -1,0 +1,81 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pline-verdict"
+version = "0.1.0"
+description = "Judge whether a scraped HTTP response is usable page content or a block, challenge, empty body, or unrendered JavaScript shell."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Grepsr" }]
+requires-python = ">=3.11"
+keywords = ["scraping", "scraper", "crawler", "anti-bot", "waf", "captcha", "cloudflare", "validation"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Internet :: WWW/HTTP",
+  "Topic :: Text Processing :: Markup :: HTML",
+  "Typing :: Typed",
+]
+dependencies = [
+  # Unicode property classes for the signature patterns.
+  "regex>=2024.11.6",
+  # The content extractor behind the JavaScript-shell second opinion (it bundles the
+  # rs-trafilatura 0.2.2 crate). Pinned exactly because it decides part of that check.
+  "rs-trafilatura==0.1.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/grepsr/pline-verdict/tree/main/packages/python#readme"
+Repository = "https://github.com/grepsr/pline-verdict"
+Issues = "https://github.com/grepsr/pline-verdict/issues"
+
+[dependency-groups]
+dev = ["pytest>=8", "mypy>=1.13", "ruff~=0.17.0", "build>=1.2"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "README.md", "LICENSE"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pline_verdict"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.ruff.lint]
+# pycodestyle, Pyflakes, isort, pep8-naming, bugbear, pyupgrade, simplify, Ruff's own.
+select = ["E", "F", "W", "I", "N", "B", "UP", "SIM", "RUF"]
+# The signature patterns contain Unicode punctuation on purpose.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pline_verdict"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["rs_trafilatura", "regex"]
+ignore_missing_imports = true

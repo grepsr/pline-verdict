@@ -1,0 +1,5 @@
+# Normalise line endings to LF in the repository.
+* text=auto eol=lf
+
+# The golden pages are byte-for-byte test inputs: no line-ending conversion.
+fixtures/html/** -text

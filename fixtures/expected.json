@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "fixture": "article",
+      "status": 200,
+      "expected": {
+        "isWin": true,
+        "antiBotReason": null,
+        "isJsShell": false
+      }
+    },
+    {
+      "fixture": "not-found",
+      "status": 404,
+      "expected": {
+        "isWin": true,
+        "antiBotReason": null,
+        "isJsShell": false
+      }
+    },
+    {
+      "fixture": "cloudflare-challenge",
+      "status": 403,
+      "expected": {
+        "isWin": false,
+        "antiBotReason": "challenge:cloudflare"
+      }
+    },
+    {
+      "fixture": "empty-body",
+      "status": 200,
+      "expected": {
+        "isWin": false,
+        "antiBotReason": "empty_body"
+      }
+    },
+    {
+      "fixture": "spa-shell",
+      "status": 200,
+      "expected": {
+        "isWin": false,
+        "antiBotReason": null,
+        "isJsShell": true
+      }
+    },
+    {
+      "fixture": "passive-waf-loader",
+      "status": 200,
+      "expected": {
+        "isWin": true,
+        "antiBotReason": null,
+        "isJsShell": false
+      }
+    },
+    {
+      "fixture": "unclosed-noscript-page",
+      "status": 200,
+      "expected": {
+        "isWin": true,
+        "antiBotReason": null,
+        "isJsShell": false
+      }
+    },
+    {
+      "fixture": "unclosed-noscript-shell",
+      "status": 200,
+      "expected": {
+        "isWin": false,
+        "antiBotReason": null,
+        "isJsShell": true
+      }
+    },
+    {
+      "fixture": "akamai-access-denied",
+      "status": 403,
+      "expected": {
+        "isWin": false,
+        "antiBotReason": "challenge:akamai"
+      }
+    },
+    {
+      "fixture": "aws-waf-challenge",
+      "status": 200,
+      "expected": {
+        "isWin": false,
+        "antiBotReason": "challenge:aws_waf"
+      }
+    },
+    {
+      "fixture": "captcha-wall",
+      "status": 200,
+      "expected": {
+        "isWin": false,
+        "antiBotReason": "challenge:recaptcha"
+      }
+    },
+    {
+      "fixture": "contact-form-with-captcha",
+      "status": 200,
+      "expected": {
+        "isWin": true,
+        "antiBotReason": null,
+        "isJsShell": false
+      }
+    }
+  ]
+}

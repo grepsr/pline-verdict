@@ -1,0 +1,12 @@
+{
+  "exports": [
+    "DEFAULT_ANTIBOT_STATUS_BYPASS_MIN_BYTES",
+    "checkScrapeValidity",
+    "getAntibotReason",
+    "getAntibotReasonForResponse",
+    "htmlSuggestsJsShell",
+    "htmlSuggestsPartialRender",
+    "isAntibotResponse",
+    "pageStatusIsSuccess"
+  ]
+}

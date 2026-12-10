@@ -1,0 +1,31 @@
+# Formats and lints each package with its own tools before a commit.
+# Set up once: `pip install pre-commit && pre-commit install`, with each package's
+# development tools installed (see packages/npm/STYLE.md and packages/python/STYLE.md).
+# Run on everything: `pre-commit run --all-files`.
+repos:
+  - repo: local
+    hooks:
+      - id: npm-format
+        name: npm package — Prettier
+        language: system
+        entry: bash -c 'cd packages/npm && npx --no-install prettier --write .'
+        files: ^packages/npm/
+        pass_filenames: false
+      - id: npm-lint
+        name: npm package — ESLint
+        language: system
+        entry: bash -c 'cd packages/npm && npx --no-install eslint --fix .'
+        files: ^packages/npm/
+        pass_filenames: false
+      - id: python-format
+        name: Python package — Ruff format
+        language: system
+        entry: bash -c 'cd packages/python && ruff format .'
+        files: ^packages/python/
+        pass_filenames: false
+      - id: python-lint
+        name: Python package — Ruff lint
+        language: system
+        entry: bash -c 'cd packages/python && ruff check --fix .'
+        files: ^packages/python/
+        pass_filenames: false
