@@ -88,7 +88,8 @@ jobs:
         python: ['3.11', '3.12', '3.13', '3.14']
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      # setup-uv publishes only exact release tags, no floating major tag such as `v10`.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           # Keep within the uv_build range in pyproject.toml's [build-system].
           version: '0.12.16'
