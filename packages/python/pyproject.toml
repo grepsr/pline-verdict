@@ -44,8 +44,8 @@ Issues = "https://github.com/grepsr/pline-verdict/issues"
 dev = ["pytest>=8", "mypy>=1.13", "ruff~=0.17.0"]
 
 [tool.uv]
-# The lockfile format and `uv build`/`uv sync --locked` behaviour this repository relies on.
-required-version = ">=0.12"
+# Also the uv CI installs. Keep in step with uv_build above.
+required-version = ">=0.12.16,<0.13"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

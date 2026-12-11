@@ -92,8 +92,7 @@ jobs:
       # setup-uv publishes only exact release tags, no floating major tag such as `v10`.
       - uses: astral-sh/setup-uv@v10.4.2
         with:
-          # Keep within the uv_build range in pyproject.toml's [build-system].
-          version: '0.12.16'
+          version-file: packages/python/pyproject.toml
           python-version: ${{ matrix.python }}
           enable-cache: true
           cache-dependency-glob: packages/python/uv.lock
