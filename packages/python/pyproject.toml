@@ -1,6 +1,6 @@
 [build-system]
 # Keep the upper bound on the uv minor version used in CI and bump the two together.
-requires = ["uv_build>=0.12.16,<0.13"]
+requires = ["uv_build>=0.12.16,<0.14"]
 build-backend = "uv_build"
 
 [project]
