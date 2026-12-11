@@ -20,10 +20,9 @@ const WIDGET_CAPTCHA_MAX_BLOCK_SIZE = 65_536;
 /** A CAPTCHA widget on a page showing more text than this is a site's own form, not a wall. */
 const WIDGET_CAPTCHA_WALL_MAX_VISIBLE_CHARS = 600;
 /**
- * Providers whose loader script also runs on the real pages they protect. On a 2xx page
- * showing at least this much text the loader is passive, not a challenge.
+ * A loader script that also runs on the real pages it protects is passive, not a
+ * challenge, on a 2xx page showing at least this much text.
  */
-const PASSIVE_LOADER_PROVIDERS: readonly string[] = ['f5_shape', 'aws_waf', 'kasada'];
 const PASSIVE_LOADER_MAX_VISIBLE_CHARS = 500;
 
 /** On a 2xx page larger than this (bytes), a marker that is not explicit about blocking is ignored. */
@@ -31,30 +30,38 @@ const REAL_CONTENT_MIN_SIZE_FOR_STATUS_BYPASS = 100_000;
 
 /** Block signatures are searched for in this many leading characters of the HTML. */
 const ANTI_BOT_HTML_PREFIX_CHARS = 262_144;
-/** A DataDome challenge URL on a 2xx page this large (bytes) or smaller is a block page. */
-const DATADOME_CHALLENGE_MAX_BYTES = 80_000;
-/** Google's "enable JavaScript" retry page is smaller than this (bytes). */
-const GOOGLE_JS_CHALLENGE_MAX_BYTES = 100_000;
+/** A challenge URL on a 2xx page this large (bytes) or smaller marks a block page. */
+const CHALLENGE_URL_PAGE_MAX_BYTES = 80_000;
+/** An "enable JavaScript and retry" page is smaller than this (bytes). */
+const ENABLE_JS_RETRY_PAGE_MAX_BYTES = 100_000;
 
-type ProviderSignature = readonly [provider: string, pattern: RegExp];
-
-function signature(provider: string, patterns: readonly string[]): ProviderSignature {
-  return [provider, unicodeRegexAnyOf(patterns, true)];
+/** A challenge or denial page, recognised by any one of its patterns. */
+interface ChallengeSignature {
+  readonly pattern: RegExp;
+  /**
+   * Its loader script also runs on the real pages it protects, so a match on a 2xx
+   * page that shows its own text is passive, not a challenge.
+   */
+  readonly loaderRunsOnRealPages: boolean;
 }
 
-/** Checked in this order; the first provider whose signature holds names the challenge. */
-const PROVIDER_SIGNATURES: readonly ProviderSignature[] = [
-  signature('cloudflare', [
+function signature(patterns: readonly string[], loaderRunsOnRealPages = false): ChallengeSignature {
+  return { pattern: unicodeRegexAnyOf(patterns, true), loaderRunsOnRealPages };
+}
+
+/** Challenge and denial pages, each recognised by its own set of markers. */
+const CHALLENGE_SIGNATURES: readonly ChallengeSignature[] = [
+  signature([
     String.raw`window\._cf_chl_opt`,
     String.raw`<title>\s*Just a moment\.\.\.\s*</title>`,
     String.raw`id=["']challenge-form["']`,
     String.raw`cf-browser-verification`,
     String.raw`__cf_chl_jschl_tk__`,
     String.raw`cf_chl_managed_tk`,
-    // Error 1020, a firewall rule's block page.
+    // A firewall rule's block page.
     String.raw`used\s+Cloudflare\s+to\s+restrict\s+access`,
   ]),
-  signature('akamai', [
+  signature([
     String.raw`sec-cpt-if`,
     String.raw`sec-if-cpt-container`,
     String.raw`\bbm-verify=`,
@@ -68,56 +75,62 @@ const PROVIDER_SIGNATURES: readonly ProviderSignature[] = [
     String.raw`The requested URL was rejected`,
     String.raw`your request was denied`,
   ]),
-  signature('datadome', [
+  signature([
     String.raw`dd-captcha-container`,
     String.raw`Access\s+is\s+temporarily\s+restricted`,
     String.raw`We\s+detected\s+unusual\s+activity\s+from\s+your\s+device\s+or\s+network`,
     String.raw`Automated\s*\(bot\)\s*activity`,
   ]),
-  signature('perimeterx', [String.raw`px-captcha`]),
-  signature('imperva', [
+  signature([String.raw`px-captcha`]),
+  signature([
     String.raw`_Incapsula_Resource\?SWKMTFSR`,
     String.raw`Incapsula incident ID`,
     String.raw`visid_incap_`,
   ]),
-  signature('kasada', [
-    String.raw`window\.KPSDK`,
-    String.raw`x-kpsdk-`,
-    String.raw`/149e9513-[^"'<>\s]*/ips\.js`,
-    String.raw`/149e9513-[0-9a-f]{4}/`,
-  ]),
-  signature('aws_waf', [
-    String.raw`token\.awswaf\.com`,
-    String.raw`captcha\.awswaf\.com`,
-    String.raw`AwsWafIntegration`,
-    String.raw`AwsWafCaptcha`,
-  ]),
-  signature('f5_shape', [String.raw`/TSPD/`]),
+  signature(
+    [
+      String.raw`window\.KPSDK`,
+      String.raw`x-kpsdk-`,
+      String.raw`/149e9513-[^"'<>\s]*/ips\.js`,
+      String.raw`/149e9513-[0-9a-f]{4}/`,
+    ],
+    true,
+  ),
+  signature(
+    [
+      String.raw`token\.awswaf\.com`,
+      String.raw`captcha\.awswaf\.com`,
+      String.raw`AwsWafIntegration`,
+      String.raw`AwsWafCaptcha`,
+    ],
+    true,
+  ),
+  signature([String.raw`/TSPD/`], true),
   // An interstitial whose head holds only this loader script, over a large
   // obfuscated body, served as 200.
-  signature('humbucker', [
+  signature([
     String.raw`<head>\s*<script[^>]*/\.humbucker/clients/browser\.js\?client=hb-challenge[^>]*>\s*</script>\s*</head>`,
   ]),
-  signature('radware', [String.raw`rbzid=`, String.raw`_rbzid`]),
-  signature('sucuri', [String.raw`sucuri_cloudproxy`, String.raw`cloudproxy\.sucuri\.net`]),
-  signature('wordfence', [
+  signature([String.raw`rbzid=`, String.raw`_rbzid`]),
+  signature([String.raw`sucuri_cloudproxy`, String.raw`cloudproxy\.sucuri\.net`]),
+  signature([
     String.raw`Your\s+access\s+to\s+this\s+site\s+has\s+been\s+limited\s+by\s+the\s+site\s+owner`,
     String.raw`generated\s+by\s+Wordfence`,
   ]),
   // A JavaScript challenge interstitial served from a `/_fs-ch-<token>/` path.
-  signature('client_challenge', [
+  signature([
     String.raw`<title>\s*Client\s+Challenge\s*</title>`,
     String.raw`/_fs-ch-[A-Za-z0-9_-]+/`,
   ]),
-  signature('amazon_bot_check', [
+  signature([
     String.raw`/errors/validateCaptcha`,
     String.raw`captcha/Captcha_`,
     String.raw`action=["']\/errors\/validateCaptcha`,
   ]),
 ];
 
-/** Text and elements of the F5 BIG-IP image CAPTCHA page. */
-const F5_IMAGE_CAPTCHA_MARKER = unicodeRegexAnyOf(
+/** Text and elements of an image CAPTCHA page. */
+const IMAGE_CAPTCHA_MARKER = unicodeRegexAnyOf(
   [
     String.raw`This\s+question\s+is\s+for\s+testing\s+whether\s+you\s+are\s+a\s+human\s+visitor`,
     String.raw`id=["']captcha_audio["']`,
@@ -125,34 +138,36 @@ const F5_IMAGE_CAPTCHA_MARKER = unicodeRegexAnyOf(
   true,
 );
 
-const F5_LOADER = unicodeRegex(String.raw`(?i)/TSPD/`);
+/** The loader script an image CAPTCHA page carries. */
+const IMAGE_CAPTCHA_LOADER = unicodeRegex(String.raw`(?i)/TSPD/`);
 
 /** Exported for tests: wording that marks a matched signature as an explicit block. */
 export const EXPLICIT_BLOCK = unicodeRegex(
   String.raw`(?i)captcha|challenge|access\s+denied|access\s+is\s+temporarily\s+restricted|we\s+detected\s+unusual\s+activity|automated\s*\(bot\)\s*activity|request(?:ed)?\s+(?:was\s+)?(?:denied|rejected)|verify\s+human|incident\s+id|validatecaptcha|cf_chl|challenge-form|sec-(?:if-)?cpt|bm-verify|_incapsula_resource|px-captcha|dd-captcha-container|awswaf`,
 );
 
-const DATADOME_CHALLENGE_URL = unicodeRegex(
+/** A challenge endpoint linked from a block page or reached by a redirect. */
+const CHALLENGE_URL = unicodeRegex(
   String.raw`(?i)(?:geo\.)?captcha-delivery\.com/(?:captcha|interstitial)[/?]`,
 );
 
-const DATADOME_BLOCKING_PAGE = unicodeRegex(
+/** What the page around a challenge URL holds when the page is the block itself. */
+const CHALLENGE_URL_PAGE_MARKER = unicodeRegex(
   String.raw`(?i)dd-captcha-container|please[^<]{0,80}verify[^<]{0,80}human|datadome\s+device\s+check|ct\.captcha-delivery\.com/i\.js|var\s+dd\s*=`,
 );
 
-const REDIRECT_CHALLENGE_URLS: readonly ProviderSignature[] = [
-  ['datadome', DATADOME_CHALLENGE_URL],
-  ['akamai', unicodeRegex(String.raw`(?i)/_sec/cp_challenge|sec-(?:if-)?cpt|bm-verify`)],
-  [
-    'kasada',
-    unicodeRegex(String.raw`(?i)x-kpsdk-|/149e9513-[^"'<>\s]*/ips\.js|/149e9513-[0-9a-f]{4}/`),
-  ],
+/** Challenge endpoints a redirect can end on. */
+const CHALLENGE_REDIRECT_URLS: readonly RegExp[] = [
+  CHALLENGE_URL,
+  unicodeRegex(String.raw`(?i)/_sec/cp_challenge|sec-(?:if-)?cpt|bm-verify`),
+  unicodeRegex(String.raw`(?i)x-kpsdk-|/149e9513-[^"'<>\s]*/ips\.js|/149e9513-[0-9a-f]{4}/`),
 ];
 
-const WIDGET_CAPTCHA_SIGNATURES: readonly ProviderSignature[] = [
-  ['recaptcha', unicodeRegex(String.raw`(?i)g-recaptcha|recaptcha/(?:api|enterprise)\.js`)],
-  ['hcaptcha', unicodeRegex(String.raw`(?i)h-captcha|hcaptcha\.com/1/api\.js`)],
-  ['arkose', unicodeRegex(String.raw`(?i)arkoselabs\.com|funcaptcha`)],
+/** CAPTCHA widgets a wall can be built around. */
+const CAPTCHA_WIDGETS: readonly RegExp[] = [
+  unicodeRegex(String.raw`(?i)g-recaptcha|recaptcha/(?:api|enterprise)\.js`),
+  unicodeRegex(String.raw`(?i)h-captcha|hcaptcha\.com/1/api\.js`),
+  unicodeRegex(String.raw`(?i)arkoselabs\.com|funcaptcha`),
 ];
 
 /** Text a CAPTCHA wall puts beside its widget. */
@@ -174,14 +189,13 @@ function isAntiBotStatus(httpStatus: number | null): boolean {
 }
 
 /**
- * Whether the page is the F5 BIG-IP image CAPTCHA. The help text and audio id
- * alone also appear on ordinary forms, so the F5 `/TSPD/` loader must be there
- * too. Checked apart from the provider signatures because the bare loader is a
- * passive marker on large pages, and this page's inline base64 audio and image
- * make it large.
+ * Whether the page is an image CAPTCHA. Its help text and audio id alone also appear
+ * on ordinary forms, so the page's loader script must be there too. Checked apart from
+ * the signatures because that loader is a passive marker on large pages, and this
+ * page's inline base64 audio and image make it large.
  */
-function isF5ImageCaptcha(snippet: string): boolean {
-  return F5_LOADER.test(snippet) && F5_IMAGE_CAPTCHA_MARKER.test(snippet);
+function isImageCaptchaPage(snippet: string): boolean {
+  return IMAGE_CAPTCHA_LOADER.test(snippet) && IMAGE_CAPTCHA_MARKER.test(snippet);
 }
 
 function visibleBodyChars(html: string): number {
@@ -191,32 +205,30 @@ function visibleBodyChars(html: string): number {
 }
 
 /**
- * A small page whose content is a reCAPTCHA, hCaptcha or Arkose widget and a prompt to
- * prove you are human. The same widget on a site's own contact or login form is not a
- * wall: those pages are larger, show more text, or carry no such prompt.
+ * A small page whose content is a CAPTCHA widget and a prompt to prove you are human.
+ * The same widget on a site's own contact or login form is not a wall: those pages are
+ * larger, show more text, or carry no such prompt.
  */
-function widgetCaptchaWall(htmlTotalBytes: number, snippet: string): string | null {
-  if (htmlTotalBytes > WIDGET_CAPTCHA_MAX_BLOCK_SIZE || !CAPTCHA_WALL_PROMPT.test(snippet)) {
-    return null;
-  }
-  const widget = WIDGET_CAPTCHA_SIGNATURES.find(([, pattern]) => pattern.test(snippet));
-  if (widget === undefined) {
-    return null;
-  }
-  return visibleBodyChars(snippet) < WIDGET_CAPTCHA_WALL_MAX_VISIBLE_CHARS ? widget[0] : null;
+function isCaptchaWall(htmlTotalBytes: number, snippet: string): boolean {
+  return (
+    htmlTotalBytes <= WIDGET_CAPTCHA_MAX_BLOCK_SIZE &&
+    CAPTCHA_WALL_PROMPT.test(snippet) &&
+    CAPTCHA_WIDGETS.some((widget) => widget.test(snippet)) &&
+    visibleBodyChars(snippet) < WIDGET_CAPTCHA_WALL_MAX_VISIBLE_CHARS
+  );
 }
 
 /**
- * A loader the provider also runs on real pages, matched on a 2xx page that shows its
- * own text: the page was served, not challenged.
+ * A signature whose loader also runs on real pages, matched on a 2xx page that shows
+ * its own text: the page was served, not challenged.
  */
 function isPassiveLoaderOnRealPage(
-  provider: string,
+  matched: ChallengeSignature,
   httpStatus: number | null,
   snippet: string,
 ): boolean {
   return (
-    PASSIVE_LOADER_PROVIDERS.includes(provider) &&
+    matched.loaderRunsOnRealPages &&
     is2xx(httpStatus) &&
     visibleBodyChars(snippet) >= PASSIVE_LOADER_MAX_VISIBLE_CHARS
   );
@@ -226,9 +238,9 @@ function isEmpty2xxSoftblock(httpStatus: number | null, html: string): boolean {
   return is2xx(httpStatus) && isBlank(html);
 }
 
-function isGoogleJsChallenge(html: string, htmlTotalBytes: number): boolean {
+function isEnableJavaScriptRetryPage(html: string, htmlTotalBytes: number): boolean {
   return (
-    htmlTotalBytes < GOOGLE_JS_CHALLENGE_MAX_BYTES &&
+    htmlTotalBytes < ENABLE_JS_RETRY_PAGE_MAX_BYTES &&
     html.includes('SG_REL') &&
     html.includes('/httpservice/retry/enablejs')
   );
@@ -252,112 +264,73 @@ function isPassiveMarkerOnSubstantialContent(
   return isSubstantial2xxContent && !EXPLICIT_BLOCK.test(matched);
 }
 
-function isDatadomeChallengeUrlBlocking(
+function isChallengeUrlBlockPage(
   httpStatus: number | null,
   htmlTotalBytes: number,
   snippet: string,
 ): boolean {
-  if (!DATADOME_CHALLENGE_URL.test(snippet)) {
+  if (!CHALLENGE_URL.test(snippet)) {
     return false;
   }
   if (isAntiBotStatus(httpStatus)) {
     return true;
   }
-  return htmlTotalBytes <= DATADOME_CHALLENGE_MAX_BYTES && DATADOME_BLOCKING_PAGE.test(snippet);
+  return htmlTotalBytes <= CHALLENGE_URL_PAGE_MAX_BYTES && CHALLENGE_URL_PAGE_MARKER.test(snippet);
 }
 
 /**
- * Why a response is an anti-bot block rather than the requested page, or `null`
- * when nothing marks it as one. Not part of the public API, which reports only
- * whether a response is blocked; the reason names the rule that matched.
- *
- * Reasons are `http_status:<code>`, `empty_body` or `challenge:<provider>`.
+ * Whether the response is an anti-bot block rather than the requested page: a status a
+ * WAF answers with, an empty 2xx body, or a known challenge or denial page.
  * `httpStatus` may be `null` when it is unknown; status-dependent rules are then
  * skipped.
- */
-export function getAntibotReason(
-  httpStatus: number | null,
-  html: string,
-  options?: ValidityOptions,
-): string | null {
-  const statusBypassMinBytes = resolveOptions(options).antibotStatusBypassMinBytes;
-  const snippet = truncateToChars(html, ANTI_BOT_HTML_PREFIX_CHARS);
-  const htmlTotalBytes = utf8ByteLength(html);
-  let statusReason: string | null = null;
-  if (
-    isAntiBotStatus(httpStatus) &&
-    !canInspectAntibotStatusBody(html, htmlTotalBytes, statusBypassMinBytes)
-  ) {
-    if (isDatadomeChallengeUrlBlocking(httpStatus, htmlTotalBytes, snippet)) {
-      return 'challenge:datadome';
-    }
-    statusReason = `http_status:${String(httpStatus)}`;
-  }
-  if (isEmpty2xxSoftblock(httpStatus, html)) {
-    return 'empty_body';
-  }
-  if (isGoogleJsChallenge(html, htmlTotalBytes)) {
-    return 'challenge:google';
-  }
-  if (html.length === 0) {
-    return statusReason;
-  }
-  if (isDatadomeChallengeUrlBlocking(httpStatus, htmlTotalBytes, snippet)) {
-    return 'challenge:datadome';
-  }
-  if (isF5ImageCaptcha(snippet)) {
-    return 'challenge:f5_shape';
-  }
-  for (const [provider, pattern] of PROVIDER_SIGNATURES) {
-    const match = pattern.exec(snippet);
-    if (match === null) {
-      continue;
-    }
-    if (isPassiveMarkerOnSubstantialContent(httpStatus, htmlTotalBytes, match[0])) {
-      continue;
-    }
-    if (isPassiveLoaderOnRealPage(provider, httpStatus, snippet)) {
-      continue;
-    }
-    return `challenge:${provider}`;
-  }
-  const wallProvider = widgetCaptchaWall(htmlTotalBytes, snippet);
-  if (wallProvider !== null) {
-    return `challenge:${wallProvider}`;
-  }
-  return statusReason;
-}
-
-/**
- * Whether the response is an anti-bot block: a challenge or denial page, a status
- * a WAF answers with, or an empty 2xx body. `httpStatus` may be `null` when it is
- * unknown; status-dependent rules are then skipped.
  */
 export function isAntibotResponse(
   httpStatus: number | null,
   html: string,
   options?: ValidityOptions,
 ): boolean {
-  return getAntibotReason(httpStatus, html, options) !== null;
+  const statusBypassMinBytes = resolveOptions(options).antibotStatusBypassMinBytes;
+  const htmlTotalBytes = utf8ByteLength(html);
+  // A blocking status on a body too small to judge is a block whatever the body says.
+  if (
+    isAntiBotStatus(httpStatus) &&
+    !canInspectAntibotStatusBody(html, htmlTotalBytes, statusBypassMinBytes)
+  ) {
+    return true;
+  }
+  if (isEmpty2xxSoftblock(httpStatus, html) || isEnableJavaScriptRetryPage(html, htmlTotalBytes)) {
+    return true;
+  }
+  if (html.length === 0) {
+    return false;
+  }
+  const snippet = truncateToChars(html, ANTI_BOT_HTML_PREFIX_CHARS);
+  if (isChallengeUrlBlockPage(httpStatus, htmlTotalBytes, snippet) || isImageCaptchaPage(snippet)) {
+    return true;
+  }
+  const matchesChallengePage = CHALLENGE_SIGNATURES.some((candidate) => {
+    const match = candidate.pattern.exec(snippet);
+    return (
+      match !== null &&
+      !isPassiveMarkerOnSubstantialContent(httpStatus, htmlTotalBytes, match[0]) &&
+      !isPassiveLoaderOnRealPage(candidate, httpStatus, snippet)
+    );
+  });
+  return matchesChallengePage || isCaptchaWall(htmlTotalBytes, snippet);
 }
 
 /**
- * A 3xx whose final URL is a provider's challenge endpoint: a redirect carries no
- * body to inspect, so the URL is the evidence. Used by `checkScrapeValidity`
- * alongside {@link getAntibotReason}.
+ * Whether a 3xx ended on a known challenge endpoint: a redirect carries no body to
+ * inspect, so the final URL is the evidence. Used by `checkScrapeValidity` alongside
+ * {@link isAntibotResponse}.
  */
-export function redirectChallengeReason(
+export function isChallengeRedirect(
   httpStatus: number | null,
   finalUrl: string | null | undefined,
-): string | null {
+): boolean {
   if (httpStatus === null || !ANTI_BOT_REDIRECT_STATUSES.includes(httpStatus)) {
-    return null;
+    return false;
   }
   const url = finalUrl ?? '';
-  for (const [provider, pattern] of REDIRECT_CHALLENGE_URLS) {
-    if (pattern.test(url)) {
-      return `challenge:${provider}`;
-    }
-  }
-  return null;
+  return CHALLENGE_REDIRECT_URLS.some((pattern) => pattern.test(url));
 }

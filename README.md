@@ -22,8 +22,8 @@ see [When you need Rust](packages/python#when-you-need-rust).
 
 ## Features
 
-- **Anti-bot detection:** challenge and denial pages from Cloudflare, Akamai, DataDome,
-  PerimeterX, Imperva, Kasada, AWS WAF and others, plus reCAPTCHA, hCaptcha and Arkose walls.
+- **Anti-bot detection:** challenge and denial pages from common WAF and bot-management
+  services, and CAPTCHA walls.
 - **Status checks:** blocking statuses (403, 418, 429, 503), empty 2xx bodies, and real 404
   pages accepted as answers.
 - **JavaScript-shell detection:** empty app mounts, script-only bodies and inline-data shells,

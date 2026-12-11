@@ -87,19 +87,16 @@ All four must hold:
   challenge in it. A larger body is judged by its content instead, because some sites serve
   real pages with these statuses. (Such a page still fails rule 1.)
 - A 2xx response whose body is empty or only whitespace.
-- The HTML is a known challenge or denial page. Covered: Cloudflare, Akamai, DataDome,
-  PerimeterX, Imperva, Kasada, AWS WAF, F5 Shape, Humbucker, Radware, Sucuri, Wordfence,
-  client-challenge interstitials, Amazon's bot check, Google's "enable JavaScript" page, and
-  reCAPTCHA, hCaptcha and Arkose CAPTCHA walls.
-- A redirect whose final URL is a DataDome, Akamai or Kasada challenge endpoint.
+- The HTML is a known challenge or denial page from a WAF or bot-management service, or a
+  CAPTCHA wall.
+- A redirect whose final URL is a known challenge endpoint.
 
-The checks try to avoid flagging real pages that merely mention or load these products:
+The checks try to avoid flagging real pages that merely mention or load these services:
 
-- A WAF's script on a real page is not a challenge. AWS WAF, Kasada and F5 load their script on
-  every page they protect, so on a 2xx page that shows 500 or more characters of text it is
-  ignored.
-- A reCAPTCHA, hCaptcha or Arkose widget counts as a wall only on a small page that shows little text
-  and asks you to prove you are human. A contact form with a CAPTCHA is a real page.
+- A WAF's script on a real page is not a challenge. Some services load their script on every
+  page they protect, so on a 2xx page that shows 500 or more characters of text it is ignored.
+- A CAPTCHA widget counts as a wall only on a small page that shows little text and asks you to
+  prove you are human. A contact form with a CAPTCHA is a real page.
 - On a 2xx page over 100,000 bytes, a marker that is not explicit about blocking is ignored.
 
 ### JavaScript shells

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import regex
 
 from .support.options import ValidityOptions, resolve
@@ -24,9 +26,8 @@ _ANTI_BOT_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 _WIDGET_CAPTCHA_MAX_BLOCK_SIZE = 65_536
 #: A CAPTCHA widget on a page showing more text than this is a site's own form, not a wall.
 _WIDGET_CAPTCHA_WALL_MAX_VISIBLE_CHARS = 600
-#: Providers whose loader script also runs on the real pages they protect. On a 2xx
-#: page showing at least this much text the loader is passive, not a challenge.
-_PASSIVE_LOADER_PROVIDERS = frozenset({"f5_shape", "aws_waf", "kasada"})
+#: A loader script that also runs on the real pages it protects is passive, not a
+#: challenge, on a 2xx page showing at least this much text.
 _PASSIVE_LOADER_MAX_VISIBLE_CHARS = 500
 
 #: On a 2xx page larger than this (bytes), a marker that is not explicit about blocking
@@ -35,20 +36,33 @@ _REAL_CONTENT_MIN_SIZE_FOR_STATUS_BYPASS = 100_000
 
 #: Block signatures are searched for in this many leading characters of the HTML.
 _ANTI_BOT_HTML_PREFIX_CHARS = 262_144
-#: A DataDome challenge URL on a 2xx page this large (bytes) or smaller is a block page.
-_DATADOME_CHALLENGE_MAX_BYTES = 80_000
-#: Google's "enable JavaScript" retry page is smaller than this (bytes).
-_GOOGLE_JS_CHALLENGE_MAX_BYTES = 100_000
+#: A challenge URL on a 2xx page this large (bytes) or smaller marks a block page.
+_CHALLENGE_URL_PAGE_MAX_BYTES = 80_000
+#: An "enable JavaScript and retry" page is smaller than this (bytes).
+_ENABLE_JS_RETRY_PAGE_MAX_BYTES = 100_000
 
 
-def _signature(provider: str, patterns: list[str]) -> tuple[str, regex.Pattern[str]]:
-    return provider, unicode_regex_any_of(patterns, case_insensitive=True)
+@dataclass(frozen=True)
+class _ChallengeSignature:
+    """A challenge or denial page, recognised by any one of its patterns."""
+
+    pattern: regex.Pattern[str]
+    loader_runs_on_real_pages: bool
+    """Its loader script also runs on the real pages it protects, so a match on a 2xx
+    page that shows its own text is passive, not a challenge."""
 
 
-#: Checked in this order; the first provider whose signature holds names the challenge.
-_PROVIDER_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
+def _signature(
+    patterns: list[str], *, loader_runs_on_real_pages: bool = False
+) -> _ChallengeSignature:
+    return _ChallengeSignature(
+        unicode_regex_any_of(patterns, case_insensitive=True), loader_runs_on_real_pages
+    )
+
+
+#: Challenge and denial pages, each recognised by its own set of markers.
+_CHALLENGE_SIGNATURES: tuple[_ChallengeSignature, ...] = (
     _signature(
-        "cloudflare",
         [
             r"window\._cf_chl_opt",
             r"<title>\s*Just a moment\.\.\.\s*</title>",
@@ -56,12 +70,11 @@ _PROVIDER_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
             r"cf-browser-verification",
             r"__cf_chl_jschl_tk__",
             r"cf_chl_managed_tk",
-            # Error 1020, a firewall rule's block page.
+            # A firewall rule's block page.
             r"used\s+Cloudflare\s+to\s+restrict\s+access",
         ],
     ),
     _signature(
-        "akamai",
         [
             r"sec-cpt-if",
             r"sec-if-cpt-container",
@@ -78,7 +91,6 @@ _PROVIDER_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
         ],
     ),
     _signature(
-        "datadome",
         [
             r"dd-captcha-container",
             r"Access\s+is\s+temporarily\s+restricted",
@@ -86,9 +98,8 @@ _PROVIDER_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
             r"Automated\s*\(bot\)\s*activity",
         ],
     ),
-    _signature("perimeterx", [r"px-captcha"]),
+    _signature([r"px-captcha"]),
     _signature(
-        "imperva",
         [
             r"_Incapsula_Resource\?SWKMTFSR",
             r"Incapsula incident ID",
@@ -96,36 +107,34 @@ _PROVIDER_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
         ],
     ),
     _signature(
-        "kasada",
         [
             r"window\.KPSDK",
             r"x-kpsdk-",
             r"""/149e9513-[^"'<>\s]*/ips\.js""",
             r"/149e9513-[0-9a-f]{4}/",
         ],
+        loader_runs_on_real_pages=True,
     ),
     _signature(
-        "aws_waf",
         [
             r"token\.awswaf\.com",
             r"captcha\.awswaf\.com",
             r"AwsWafIntegration",
             r"AwsWafCaptcha",
         ],
+        loader_runs_on_real_pages=True,
     ),
-    _signature("f5_shape", [r"/TSPD/"]),
+    _signature([r"/TSPD/"], loader_runs_on_real_pages=True),
     # An interstitial whose head holds only this loader script, over a large
     # obfuscated body, served as 200.
     _signature(
-        "humbucker",
         [
             r"<head>\s*<script[^>]*/\.humbucker/clients/browser\.js\?client=hb-challenge[^>]*>\s*</script>\s*</head>",
         ],
     ),
-    _signature("radware", [r"rbzid=", r"_rbzid"]),
-    _signature("sucuri", [r"sucuri_cloudproxy", r"cloudproxy\.sucuri\.net"]),
+    _signature([r"rbzid=", r"_rbzid"]),
+    _signature([r"sucuri_cloudproxy", r"cloudproxy\.sucuri\.net"]),
     _signature(
-        "wordfence",
         [
             r"Your\s+access\s+to\s+this\s+site\s+has\s+been\s+limited\s+by\s+the\s+site\s+owner",
             r"generated\s+by\s+Wordfence",
@@ -133,14 +142,12 @@ _PROVIDER_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
     ),
     # A JavaScript challenge interstitial served from a `/_fs-ch-<token>/` path.
     _signature(
-        "client_challenge",
         [
             r"<title>\s*Client\s+Challenge\s*</title>",
             r"/_fs-ch-[A-Za-z0-9_-]+/",
         ],
     ),
     _signature(
-        "amazon_bot_check",
         [
             r"/errors/validateCaptcha",
             r"captcha/Captcha_",
@@ -149,8 +156,8 @@ _PROVIDER_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
     ),
 )
 
-#: Text and elements of the F5 BIG-IP image CAPTCHA page.
-_F5_IMAGE_CAPTCHA_MARKER = unicode_regex_any_of(
+#: Text and elements of an image CAPTCHA page.
+_IMAGE_CAPTCHA_MARKER = unicode_regex_any_of(
     [
         r"This\s+question\s+is\s+for\s+testing\s+whether\s+you\s+are\s+a\s+human\s+visitor",
         r"""id=["']captcha_audio["']""",
@@ -158,7 +165,8 @@ _F5_IMAGE_CAPTCHA_MARKER = unicode_regex_any_of(
     case_insensitive=True,
 )
 
-_F5_LOADER = unicode_regex(r"(?i)/TSPD/")
+#: The loader script an image CAPTCHA page carries.
+_IMAGE_CAPTCHA_LOADER = unicode_regex(r"(?i)/TSPD/")
 
 #: Wording that marks a matched signature as an explicit block. Module-level for tests;
 #: only the names in ``pline_verdict.__all__`` are public API.
@@ -166,27 +174,26 @@ EXPLICIT_BLOCK = unicode_regex(
     r"(?i)captcha|challenge|access\s+denied|access\s+is\s+temporarily\s+restricted|we\s+detected\s+unusual\s+activity|automated\s*\(bot\)\s*activity|request(?:ed)?\s+(?:was\s+)?(?:denied|rejected)|verify\s+human|incident\s+id|validatecaptcha|cf_chl|challenge-form|sec-(?:if-)?cpt|bm-verify|_incapsula_resource|px-captcha|dd-captcha-container|awswaf"
 )
 
-_DATADOME_CHALLENGE_URL = unicode_regex(
-    r"(?i)(?:geo\.)?captcha-delivery\.com/(?:captcha|interstitial)[/?]"
-)
+#: A challenge endpoint linked from a block page or reached by a redirect.
+_CHALLENGE_URL = unicode_regex(r"(?i)(?:geo\.)?captcha-delivery\.com/(?:captcha|interstitial)[/?]")
 
-_DATADOME_BLOCKING_PAGE = unicode_regex(
+#: What the page around a challenge URL holds when the page is the block itself.
+_CHALLENGE_URL_PAGE_MARKER = unicode_regex(
     r"(?i)dd-captcha-container|please[^<]{0,80}verify[^<]{0,80}human|datadome\s+device\s+check|ct\.captcha-delivery\.com/i\.js|var\s+dd\s*="
 )
 
-_REDIRECT_CHALLENGE_URLS: tuple[tuple[str, regex.Pattern[str]], ...] = (
-    ("datadome", _DATADOME_CHALLENGE_URL),
-    ("akamai", unicode_regex(r"(?i)/_sec/cp_challenge|sec-(?:if-)?cpt|bm-verify")),
-    (
-        "kasada",
-        unicode_regex(r"""(?i)x-kpsdk-|/149e9513-[^"'<>\s]*/ips\.js|/149e9513-[0-9a-f]{4}/"""),
-    ),
+#: Challenge endpoints a redirect can end on.
+_CHALLENGE_REDIRECT_URLS: tuple[regex.Pattern[str], ...] = (
+    _CHALLENGE_URL,
+    unicode_regex(r"(?i)/_sec/cp_challenge|sec-(?:if-)?cpt|bm-verify"),
+    unicode_regex(r"""(?i)x-kpsdk-|/149e9513-[^"'<>\s]*/ips\.js|/149e9513-[0-9a-f]{4}/"""),
 )
 
-_WIDGET_CAPTCHA_SIGNATURES: tuple[tuple[str, regex.Pattern[str]], ...] = (
-    ("recaptcha", unicode_regex(r"(?i)g-recaptcha|recaptcha/(?:api|enterprise)\.js")),
-    ("hcaptcha", unicode_regex(r"(?i)h-captcha|hcaptcha\.com/1/api\.js")),
-    ("arkose", unicode_regex(r"(?i)arkoselabs\.com|funcaptcha")),
+#: CAPTCHA widgets a wall can be built around.
+_CAPTCHA_WIDGETS: tuple[regex.Pattern[str], ...] = (
+    unicode_regex(r"(?i)g-recaptcha|recaptcha/(?:api|enterprise)\.js"),
+    unicode_regex(r"(?i)h-captcha|hcaptcha\.com/1/api\.js"),
+    unicode_regex(r"(?i)arkoselabs\.com|funcaptcha"),
 )
 
 #: Text a CAPTCHA wall puts beside its widget.
@@ -208,15 +215,17 @@ def _is_anti_bot_status(http_status: int | None) -> bool:
     return http_status is not None and http_status in ANTI_BOT_STATUSES
 
 
-def _is_f5_image_captcha(snippet: str) -> bool:
-    """Whether the page is the F5 BIG-IP image CAPTCHA.
+def _is_image_captcha_page(snippet: str) -> bool:
+    """Whether the page is an image CAPTCHA.
 
-    The help text and audio id alone also appear on ordinary forms, so the F5
-    ``/TSPD/`` loader must be there too. Checked apart from the provider
-    signatures because the bare loader is a passive marker on large pages, and
-    this page's inline base64 audio and image make it large.
+    Its help text and audio id alone also appear on ordinary forms, so the page's
+    loader script must be there too. Checked apart from the signatures because that
+    loader is a passive marker on large pages, and this page's inline base64 audio
+    and image make it large.
     """
-    return bool(_F5_LOADER.search(snippet)) and bool(_F5_IMAGE_CAPTCHA_MARKER.search(snippet))
+    return bool(_IMAGE_CAPTCHA_LOADER.search(snippet)) and bool(
+        _IMAGE_CAPTCHA_MARKER.search(snippet)
+    )
 
 
 def _visible_body_chars(html: str) -> int:
@@ -225,29 +234,25 @@ def _visible_body_chars(html: str) -> int:
     return visible_text_len(lower if body_start == -1 else lower[body_start:])
 
 
-def _widget_captcha_wall(html_total_bytes: int, snippet: str) -> str | None:
-    """A small page whose content is a reCAPTCHA, hCaptcha or Arkose widget and a
-    prompt to prove you are human. The same widget on a site's own contact or
-    login form is not a wall: those pages are larger, show more text, or carry no
-    such prompt."""
-    if html_total_bytes > _WIDGET_CAPTCHA_MAX_BLOCK_SIZE or not _CAPTCHA_WALL_PROMPT.search(
-        snippet
-    ):
-        return None
-    widget = next(
-        (provider for provider, pattern in _WIDGET_CAPTCHA_SIGNATURES if pattern.search(snippet)),
-        None,
+def _is_captcha_wall(html_total_bytes: int, snippet: str) -> bool:
+    """A small page whose content is a CAPTCHA widget and a prompt to prove you are
+    human. The same widget on a site's own contact or login form is not a wall: those
+    pages are larger, show more text, or carry no such prompt."""
+    return (
+        html_total_bytes <= _WIDGET_CAPTCHA_MAX_BLOCK_SIZE
+        and bool(_CAPTCHA_WALL_PROMPT.search(snippet))
+        and any(widget.search(snippet) for widget in _CAPTCHA_WIDGETS)
+        and _visible_body_chars(snippet) < _WIDGET_CAPTCHA_WALL_MAX_VISIBLE_CHARS
     )
-    if widget is None:
-        return None
-    return widget if _visible_body_chars(snippet) < _WIDGET_CAPTCHA_WALL_MAX_VISIBLE_CHARS else None
 
 
-def _is_passive_loader_on_real_page(provider: str, http_status: int | None, snippet: str) -> bool:
-    """A loader the provider also runs on real pages, matched on a 2xx page that
+def _is_passive_loader_on_real_page(
+    matched: _ChallengeSignature, http_status: int | None, snippet: str
+) -> bool:
+    """A signature whose loader also runs on real pages, matched on a 2xx page that
     shows its own text: the page was served, not challenged."""
     return (
-        provider in _PASSIVE_LOADER_PROVIDERS
+        matched.loader_runs_on_real_pages
         and _is_2xx(http_status)
         and _visible_body_chars(snippet) >= _PASSIVE_LOADER_MAX_VISIBLE_CHARS
     )
@@ -257,9 +262,9 @@ def _is_empty_2xx_softblock(http_status: int | None, html: str) -> bool:
     return _is_2xx(http_status) and is_blank(html)
 
 
-def _is_google_js_challenge(html: str, html_total_bytes: int) -> bool:
+def _is_enable_javascript_retry_page(html: str, html_total_bytes: int) -> bool:
     return (
-        html_total_bytes < _GOOGLE_JS_CHALLENGE_MAX_BYTES
+        html_total_bytes < _ENABLE_JS_RETRY_PAGE_MAX_BYTES
         and "SG_REL" in html
         and "/httpservice/retry/enablejs" in html
     )
@@ -278,81 +283,61 @@ def _is_passive_marker_on_substantial_content(
     return is_substantial_2xx_content and not EXPLICIT_BLOCK.search(matched)
 
 
-def _is_datadome_challenge_url_blocking(
+def _is_challenge_url_block_page(
     http_status: int | None, html_total_bytes: int, snippet: str
 ) -> bool:
-    if not _DATADOME_CHALLENGE_URL.search(snippet):
+    if not _CHALLENGE_URL.search(snippet):
         return False
     if _is_anti_bot_status(http_status):
         return True
-    return html_total_bytes <= _DATADOME_CHALLENGE_MAX_BYTES and bool(
-        _DATADOME_BLOCKING_PAGE.search(snippet)
+    return html_total_bytes <= _CHALLENGE_URL_PAGE_MAX_BYTES and bool(
+        _CHALLENGE_URL_PAGE_MARKER.search(snippet)
     )
-
-
-def get_antibot_reason(
-    http_status: int | None, html: str, /, options: ValidityOptions | None = None
-) -> str | None:
-    """Why a response is an anti-bot block rather than the requested page, or
-    ``None`` when nothing marks it as one. Not part of the public API, which reports
-    only whether a response is blocked; the reason names the rule that matched.
-
-    Reasons are ``http_status:<code>``, ``empty_body`` or ``challenge:<provider>``.
-    ``http_status`` may be ``None`` when it is unknown; status-dependent rules are
-    then skipped.
-    """
-    min_bytes = resolve(options).antibot_status_bypass_min_bytes
-    snippet = truncate_to_chars(html, _ANTI_BOT_HTML_PREFIX_CHARS)
-    html_total_bytes = utf8_byte_length(html)
-    status_reason: str | None = None
-    if _is_anti_bot_status(http_status) and not _can_inspect_antibot_status_body(
-        html, html_total_bytes, min_bytes
-    ):
-        if _is_datadome_challenge_url_blocking(http_status, html_total_bytes, snippet):
-            return "challenge:datadome"
-        status_reason = f"http_status:{http_status}"
-    if _is_empty_2xx_softblock(http_status, html):
-        return "empty_body"
-    if _is_google_js_challenge(html, html_total_bytes):
-        return "challenge:google"
-    if not html:
-        return status_reason
-    if _is_datadome_challenge_url_blocking(http_status, html_total_bytes, snippet):
-        return "challenge:datadome"
-    if _is_f5_image_captcha(snippet):
-        return "challenge:f5_shape"
-    for provider, pattern in _PROVIDER_SIGNATURES:
-        match = pattern.search(snippet)
-        if match is None:
-            continue
-        if _is_passive_marker_on_substantial_content(http_status, html_total_bytes, match.group()):
-            continue
-        if _is_passive_loader_on_real_page(provider, http_status, snippet):
-            continue
-        return f"challenge:{provider}"
-    wall_provider = _widget_captcha_wall(html_total_bytes, snippet)
-    if wall_provider is not None:
-        return f"challenge:{wall_provider}"
-    return status_reason
 
 
 def is_antibot_response(
     http_status: int | None, html: str, /, options: ValidityOptions | None = None
 ) -> bool:
-    """Whether the response is an anti-bot block: a challenge or denial page, a
-    status a WAF answers with, or an empty 2xx body. ``http_status`` may be ``None``
-    when it is unknown; status-dependent rules are then skipped."""
-    return get_antibot_reason(http_status, html, options) is not None
+    """Whether the response is an anti-bot block rather than the requested page: a
+    status a WAF answers with, an empty 2xx body, or a known challenge or denial page.
+    ``http_status`` may be ``None`` when it is unknown; status-dependent rules are then
+    skipped."""
+    min_bytes = resolve(options).antibot_status_bypass_min_bytes
+    html_total_bytes = utf8_byte_length(html)
+    # A blocking status on a body too small to judge is a block whatever the body says.
+    if _is_anti_bot_status(http_status) and not _can_inspect_antibot_status_body(
+        html, html_total_bytes, min_bytes
+    ):
+        return True
+    if _is_empty_2xx_softblock(http_status, html) or _is_enable_javascript_retry_page(
+        html, html_total_bytes
+    ):
+        return True
+    if not html:
+        return False
+    snippet = truncate_to_chars(html, _ANTI_BOT_HTML_PREFIX_CHARS)
+    if _is_challenge_url_block_page(http_status, html_total_bytes, snippet) or (
+        _is_image_captcha_page(snippet)
+    ):
+        return True
+    for candidate in _CHALLENGE_SIGNATURES:
+        match = candidate.pattern.search(snippet)
+        if (
+            match is not None
+            and not _is_passive_marker_on_substantial_content(
+                http_status, html_total_bytes, match.group()
+            )
+            and not _is_passive_loader_on_real_page(candidate, http_status, snippet)
+        ):
+            return True
+    return _is_captcha_wall(html_total_bytes, snippet)
 
 
-def redirect_challenge_reason(http_status: int | None, final_url: str | None, /) -> str | None:
-    """A 3xx whose final URL is a provider's challenge endpoint: a redirect carries
-    no body to inspect, so the URL is the evidence. Used by
-    :func:`~pline_verdict.check_scrape_validity` alongside :func:`get_antibot_reason`."""
+def is_challenge_redirect(http_status: int | None, final_url: str | None, /) -> bool:
+    """Whether a 3xx ended on a known challenge endpoint: a redirect carries no body to
+    inspect, so the final URL is the evidence. Used by
+    :func:`~pline_verdict.check_scrape_validity` alongside :func:`is_antibot_response`."""
     if http_status is None or http_status not in _ANTI_BOT_REDIRECT_STATUSES:
-        return None
+        return False
     url = final_url or ""
-    for provider, pattern in _REDIRECT_CHALLENGE_URLS:
-        if pattern.search(url):
-            return f"challenge:{provider}"
-    return None
+    return any(pattern.search(url) for pattern in _CHALLENGE_REDIRECT_URLS)

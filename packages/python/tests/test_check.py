@@ -55,8 +55,8 @@ class TestCheckScrapeValidityOnRealPages:
 
 
 class TestCheckScrapeValidityOnBlockedResponses:
-    def test_rejects_a_cloudflare_challenge(self) -> None:
-        result = check_scrape_validity(status=403, html=fixture("cloudflare-challenge"))
+    def test_rejects_a_javascript_challenge_page(self) -> None:
+        result = check_scrape_validity(status=403, html=fixture("js-challenge"))
         # The block decides the verdict, so the shell check is not run.
         assert result == ScrapeValidityResult(
             is_win=False,
@@ -67,18 +67,18 @@ class TestCheckScrapeValidityOnBlockedResponses:
         )
 
     def test_rejects_a_challenge_served_with_a_200(self) -> None:
-        result = check_scrape_validity(status=200, html=fixture("cloudflare-challenge"))
+        result = check_scrape_validity(status=200, html=fixture("js-challenge"))
         assert result.is_win is False
         assert result.page_status_success is True
         assert result.is_blocked is True
 
-    def test_rejects_an_akamai_denial_page(self) -> None:
-        result = check_scrape_validity(status=403, html=fixture("akamai-access-denied"))
+    def test_rejects_an_access_denied_page(self) -> None:
+        result = check_scrape_validity(status=403, html=fixture("access-denied"))
         assert result.is_win is False
         assert result.is_blocked is True
 
     def test_rejects_the_same_waf_loader_when_the_page_around_it_is_the_challenge(self) -> None:
-        result = check_scrape_validity(status=200, html=fixture("aws-waf-challenge"))
+        result = check_scrape_validity(status=200, html=fixture("waf-challenge"))
         assert result.is_win is False
         assert result.is_blocked is True
 
@@ -109,7 +109,7 @@ class TestCheckScrapeValidityOnBlockedResponses:
         assert empty.page_status_success is False
         assert empty.is_blocked is False
 
-        challenged = check_scrape_validity(status=404, html=fixture("cloudflare-challenge"))
+        challenged = check_scrape_validity(status=404, html=fixture("js-challenge"))
         assert challenged.is_win is False
         assert challenged.page_status_success is False
         assert challenged.is_blocked is True

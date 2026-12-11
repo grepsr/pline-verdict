@@ -1,6 +1,6 @@
 // checkScrapeValidity: the verdict on one fetch attempt, composed from the individual checks.
 
-import { getAntibotReason, redirectChallengeReason } from './antibot.js';
+import { isAntibotResponse, isChallengeRedirect } from './antibot.js';
 import { resolveOptions, type ValidityOptions } from './support/options.js';
 import { htmlSuggestsJsShell, htmlSuggestsPartialRender } from './strategy/shell.js';
 import { isBlank, trimWhitespace } from './support/text.js';
@@ -103,15 +103,13 @@ export function checkScrapeValidity(input: ScrapeValidityInput): ScrapeValidityR
   // The verdict and `isBlocked` judge the status as reported: when it is unknown,
   // the status-dependent rules are skipped. With a known status the two are the same
   // check, so it runs once.
-  const blockReason = getAntibotReason(status, html, resolved);
-  const isBlockPage = blockReason !== null;
-  const reportedBlockReason =
+  const isBlockPage = isAntibotResponse(status, html, resolved);
+  const isBlockedAsReported =
     input.status === null || input.status === undefined
-      ? getAntibotReason(null, html, resolved)
-      : blockReason;
+      ? isAntibotResponse(null, html, resolved)
+      : isBlockPage;
   const isBlocked =
-    reportedBlockReason !== null ||
-    redirectChallengeReason(input.status ?? null, input.finalUrl) !== null;
+    isBlockedAsReported || isChallengeRedirect(input.status ?? null, input.finalUrl);
   // `pageStatusIsSuccess`, reusing the block check above.
   const pageStatusSuccess = status < 400 || (status === 404 && !isBlank(html) && !isBlockPage);
 

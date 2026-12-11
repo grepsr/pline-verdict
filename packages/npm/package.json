@@ -9,7 +9,6 @@
     "anti-bot",
     "waf",
     "captcha",
-    "cloudflare",
     "validation"
   ],
   "homepage": "https://github.com/grepsr/pline-verdict/tree/main/packages/npm#readme",

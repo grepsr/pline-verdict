@@ -53,8 +53,8 @@ describe('checkScrapeValidity on real pages', () => {
 });
 
 describe('checkScrapeValidity on blocked responses', () => {
-  it('rejects a Cloudflare challenge', () => {
-    const result = checkScrapeValidity({ status: 403, html: fixture('cloudflare-challenge') });
+  it('rejects a JavaScript challenge page', () => {
+    const result = checkScrapeValidity({ status: 403, html: fixture('js-challenge') });
     // The block decides the verdict, so the shell check is not run.
     expect(result).toEqual({
       isWin: false,
@@ -66,20 +66,20 @@ describe('checkScrapeValidity on blocked responses', () => {
   });
 
   it('rejects a challenge served with a 200', () => {
-    const result = checkScrapeValidity({ status: 200, html: fixture('cloudflare-challenge') });
+    const result = checkScrapeValidity({ status: 200, html: fixture('js-challenge') });
     expect(result.isWin).toBe(false);
     expect(result.pageStatusSuccess).toBe(true);
     expect(result.isBlocked).toBe(true);
   });
 
-  it('rejects an Akamai denial page', () => {
-    const result = checkScrapeValidity({ status: 403, html: fixture('akamai-access-denied') });
+  it('rejects an access-denied page', () => {
+    const result = checkScrapeValidity({ status: 403, html: fixture('access-denied') });
     expect(result.isWin).toBe(false);
     expect(result.isBlocked).toBe(true);
   });
 
   it('rejects the same WAF loader when the page around it is the challenge', () => {
-    const result = checkScrapeValidity({ status: 200, html: fixture('aws-waf-challenge') });
+    const result = checkScrapeValidity({ status: 200, html: fixture('waf-challenge') });
     expect(result.isWin).toBe(false);
     expect(result.isBlocked).toBe(true);
   });
@@ -112,7 +112,7 @@ describe('checkScrapeValidity on blocked responses', () => {
     expect(empty.pageStatusSuccess).toBe(false);
     expect(empty.isBlocked).toBe(false);
 
-    const challenged = checkScrapeValidity({ status: 404, html: fixture('cloudflare-challenge') });
+    const challenged = checkScrapeValidity({ status: 404, html: fixture('js-challenge') });
     expect(challenged.isWin).toBe(false);
     expect(challenged.pageStatusSuccess).toBe(false);
     expect(challenged.isBlocked).toBe(true);

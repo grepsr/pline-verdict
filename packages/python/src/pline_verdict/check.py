@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from .antibot import get_antibot_reason, redirect_challenge_reason
+from .antibot import is_antibot_response, is_challenge_redirect
 from .strategy.shell import html_suggests_js_shell, html_suggests_partial_render
 from .support.options import ValidityOptions, resolve
 from .support.text import is_blank, trim_whitespace
@@ -111,15 +111,11 @@ def check_scrape_validity(
     # verdict and `is_blocked` judge the status as reported: when it is unknown, the
     # status-dependent rules are skipped. With a known status the two are the same
     # check, so it runs once.
-    block_reason = get_antibot_reason(effective_status, html, resolved)
-    is_block_page = block_reason is not None
-    reported_block_reason = (
-        get_antibot_reason(None, html, resolved) if status is None else block_reason
+    is_block_page = is_antibot_response(effective_status, html, resolved)
+    is_blocked_as_reported = (
+        is_antibot_response(None, html, resolved) if status is None else is_block_page
     )
-    is_blocked = (
-        reported_block_reason is not None
-        or redirect_challenge_reason(status, final_url) is not None
-    )
+    is_blocked = is_blocked_as_reported or is_challenge_redirect(status, final_url)
     # `page_status_is_success`, with the block check above.
     page_status_success = effective_status < 400 or (
         effective_status == 404 and not is_blank(html) and not is_block_page

@@ -19,7 +19,7 @@
       }
     },
     {
-      "fixture": "cloudflare-challenge",
+      "fixture": "js-challenge",
       "status": 403,
       "expected": {
         "isWin": false,
@@ -71,7 +71,7 @@
       }
     },
     {
-      "fixture": "akamai-access-denied",
+      "fixture": "access-denied",
       "status": 403,
       "expected": {
         "isWin": false,
@@ -79,7 +79,7 @@
       }
     },
     {
-      "fixture": "aws-waf-challenge",
+      "fixture": "waf-challenge",
       "status": 200,
       "expected": {
         "isWin": false,

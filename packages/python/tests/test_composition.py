@@ -10,7 +10,7 @@ from pline_verdict import (
     html_suggests_partial_render,
     page_status_is_success,
 )
-from pline_verdict.antibot import get_antibot_reason, redirect_challenge_reason
+from pline_verdict.antibot import is_antibot_response, is_challenge_redirect
 from pline_verdict.support.text import trim_whitespace
 
 from .pages import (
@@ -43,8 +43,7 @@ def test_every_field_matches_the_check_it_restates(name: str, status: int | None
 
     assert result.page_status_success == page_status_is_success(as_200, html)
     assert result.is_blocked == (
-        get_antibot_reason(status, html) is not None
-        or redirect_challenge_reason(status, CHALLENGE_URL) is not None
+        is_antibot_response(status, html) or is_challenge_redirect(status, CHALLENGE_URL)
     )
     assert result.is_partial_render == html_suggests_partial_render(html)
     if result.is_js_shell is not None:

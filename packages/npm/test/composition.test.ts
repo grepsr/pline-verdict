@@ -11,7 +11,7 @@ import {
   htmlSuggestsPartialRender,
   pageStatusIsSuccess,
 } from '../src/index.js';
-import { getAntibotReason, redirectChallengeReason } from '../src/antibot.js';
+import { isAntibotResponse, isChallengeRedirect } from '../src/antibot.js';
 import { trimWhitespace } from '../src/support/text.js';
 import {
   appShellWithHeavyInlineMarkup,
@@ -54,8 +54,7 @@ describe('checkScrapeValidity agrees with the checks it restates', () => {
 
     expect(result.pageStatusSuccess).toBe(pageStatusIsSuccess(as200, html));
     expect(result.isBlocked).toBe(
-      getAntibotReason(status, html) !== null ||
-        redirectChallengeReason(status, CHALLENGE_URL) !== null,
+      isAntibotResponse(status, html) || isChallengeRedirect(status, CHALLENGE_URL),
     );
     expect(result.isPartialRender).toBe(htmlSuggestsPartialRender(html));
     if (result.isJsShell !== null) {
