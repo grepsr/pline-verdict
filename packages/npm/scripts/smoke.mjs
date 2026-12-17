@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import * as plineVerdict from '@pline/pline-verdict';
+import * as plineVerdict from 'pline-verdict';
 
 const { exports: expectedExports } = JSON.parse(
   readFileSync(new URL('./expected-exports.json', import.meta.url), 'utf8'),

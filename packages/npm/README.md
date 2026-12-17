@@ -1,4 +1,4 @@
-# @pline/pline-verdict
+# pline-verdict
 
 Tells you whether a scraped response is the page you asked for, or a block page, a CAPTCHA, an
 empty body, or a JavaScript app that has not rendered yet.
@@ -9,7 +9,7 @@ already fetched and returns a verdict and, when it is not a usable page, what ki
 it is.
 
 ```js
-import { checkScrapeValidity } from '@pline/pline-verdict';
+import { checkScrapeValidity } from 'pline-verdict';
 
 const result = checkScrapeValidity({ status: response.status, html: await response.text() });
 
@@ -28,7 +28,7 @@ give the same answers.
 ## Install
 
 ```sh
-npm install @pline/pline-verdict
+npm install pline-verdict
 ```
 
 Node 20.19 or later. Works from ES modules and CommonJS, and ships its own TypeScript types.
@@ -159,7 +159,7 @@ if (checkScrapeValidity({ status: response.status, html }).isWin) {
 ```sh
 status=$(curl -sL -o page.html -w '%{http_code}' https://example.com/)
 node -e '
-  const { checkScrapeValidity } = require("@pline/pline-verdict");
+  const { checkScrapeValidity } = require("pline-verdict");
   const html = require("node:fs").readFileSync("page.html", "utf8");
   console.log(checkScrapeValidity({ status: Number(process.argv[1]), html }));
 ' "$status"
@@ -201,7 +201,7 @@ import {
   pageStatusIsSuccess, // (status, html) => boolean
   htmlSuggestsJsShell, // (html) => boolean
   htmlSuggestsPartialRender, // (html) => boolean
-} from '@pline/pline-verdict';
+} from 'pline-verdict';
 ```
 
 Two differences from `checkScrapeValidity`: where a function accepts a `null` status it means

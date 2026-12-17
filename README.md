@@ -1,6 +1,6 @@
 # pline-verdict
 
-[![npm](https://img.shields.io/npm/v/@pline/pline-verdict.svg)](https://www.npmjs.com/package/@pline/pline-verdict)
+[![npm](https://img.shields.io/npm/v/pline-verdict.svg)](https://www.npmjs.com/package/pline-verdict)
 [![PyPI](https://img.shields.io/pypi/v/pline-verdict.svg)](https://pypi.org/project/pline-verdict/)
 [![CI](https://github.com/grepsr/pline-verdict/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/grepsr/pline-verdict/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -11,10 +11,10 @@ already fetched; it makes no requests and does nothing to get past a block.
 
 The same checks are published for two languages, and both give the same answers:
 
-| Package                                | Install                            | Docs                                         |
-| -------------------------------------- | ---------------------------------- | -------------------------------------------- |
-| [`@pline/pline-verdict`](packages/npm) | `npm install @pline/pline-verdict` | [packages/npm/README.md](packages/npm)       |
-| [`pline-verdict`](packages/python)     | `pip install pline-verdict`        | [packages/python/README.md](packages/python) |
+| Package                                    | Install                     | Docs                                         |
+| ------------------------------------------ | --------------------------- | -------------------------------------------- |
+| [`pline-verdict` on npm](packages/npm)     | `npm install pline-verdict` | [packages/npm/README.md](packages/npm)       |
+| [`pline-verdict` on PyPI](packages/python) | `pip install pline-verdict` | [packages/python/README.md](packages/python) |
 
 The Python package installs directly on CPython 3.12 on Linux x86_64. On Python 3.11 and 3.13,
 and on macOS, Windows or other Linux, it needs Rust 1.86 or later to build its content extractor;
@@ -53,7 +53,7 @@ if not result.is_win:
 JavaScript:
 
 ```js
-import { checkScrapeValidity } from '@pline/pline-verdict';
+import { checkScrapeValidity } from "pline-verdict";
 
 const result = checkScrapeValidity({
   status: response.status,

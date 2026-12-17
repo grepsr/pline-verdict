@@ -21,7 +21,7 @@ It is not a scraper. It makes no network requests, runs no browser, and does not
 past a block. You fetch; it judges.
 
 The same checks are published for JavaScript as
-[`@pline/pline-verdict`](https://github.com/grepsr/pline-verdict/tree/main/packages/npm), and
+[`pline-verdict` on npm](https://github.com/grepsr/pline-verdict/tree/main/packages/npm), and
 both give the same answers.
 
 ## Install
@@ -251,7 +251,7 @@ of it.
 
 ## Same answers in JavaScript
 
-The same checks are published for JavaScript as `@pline/pline-verdict`. Both packages are
+The same checks are published for JavaScript as `pline-verdict` on npm. Both packages are
 tested against the same golden pages and expected verdicts (`fixtures/` in the repository), so
 a response gets the same verdict in either language. The JavaScript-shell second opinion uses
 the `rs-trafilatura` content extractor in both, through its PyPI and npm bindings.

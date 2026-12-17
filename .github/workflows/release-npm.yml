@@ -9,7 +9,7 @@
 #   1. Publish the first version by hand, from packages/npm: `npm publish` (with 2FA).
 #   2. GitHub: Settings → Environments → create `npm`. Add required reviewers if every
 #      release should need an approval.
-#   3. npmjs.com → @pline/pline-verdict → Settings → Trusted publishing → GitHub Actions:
+#   3. npmjs.com → pline-verdict → Settings → Trusted publishing → GitHub Actions:
 #      organization `grepsr`, repository `pline-verdict`, workflow `release-npm.yml`,
 #      environment `npm`. Then later versions go out through this workflow.
 name: Release npm package

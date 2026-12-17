@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 
-const plineVerdict = require('@pline/pline-verdict');
+const plineVerdict = require('pline-verdict');
 const { exports: expectedExports } = require('./expected-exports.json');
 // Shared with the Python package: the repository's golden fixtures and their verdicts.
 const { cases } = require('../../../fixtures/expected.json');

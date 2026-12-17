@@ -40,7 +40,7 @@ function trafilatura(): TrafilaturaBinding {
       binding = createRequire(import.meta.url)('trafilatura') as TrafilaturaBinding;
     } catch (error) {
       throw new Error(
-        `@pline/pline-verdict: the content extractor (npm package "trafilatura") could not be ` +
+        `pline-verdict: the content extractor (npm package "trafilatura") could not be ` +
           `loaded on ${process.platform}-${process.arch}. It ships native binaries for ` +
           'linux-gnu, darwin and win32 on x64 and arm64.',
         { cause: error },

@@ -1,5 +1,5 @@
 {
-  "name": "@pline/pline-verdict",
+  "name": "pline-verdict",
   "version": "0.1.1",
   "description": "Judge whether a scraped HTTP response is usable page content or a block, challenge, empty body, or unrendered JavaScript shell.",
   "keywords": [

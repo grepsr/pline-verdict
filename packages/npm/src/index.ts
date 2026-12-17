@@ -1,4 +1,4 @@
-// Public API of @pline/pline-verdict.
+// Public API of pline-verdict.
 
 export {
   checkScrapeValidity,
