@@ -73,13 +73,13 @@ ScrapeValidityResult(
 
 The result is a frozen dataclass; `dataclasses.asdict(result)` turns it into a dict.
 
-| Field                 | Meaning                                                                                                                                                                           |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `is_win`              | The response is the page. If `False`, do not store or parse it.                                                                                                                   |
-| `page_status_success` | The status is below 400, or it is a 404 with a real body.                                                                                                                         |
-| `is_blocked`          | The response is an anti-bot block. See [What counts as a block](#what-counts-as-a-block).                                                                                         |
-| `is_js_shell`         | The HTML is an app shell that shows nothing until its JavaScript runs. `None` on a block page: the block already decides the verdict, so the check is skipped.                    |
-| `is_partial_render`   | The page shows a skeleton over a large hydration payload (`__NEXT_DATA__`, `__NUXT__` and similar). Informational: it does not affect `is_win`, and the data may be all you need. |
+| Field                 | Meaning                                                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `is_win`              | The response is the page. If `False`, do not store or parse it.                                                                                                                                                          |
+| `page_status_success` | The status is below 400, or it is a 404 with a real body.                                                                                                                                                                |
+| `is_blocked`          | The response is an anti-bot block. See [What counts as a block](#what-counts-as-a-block). Consider retrying from a different IP.                                                                                         |
+| `is_js_shell`         | The HTML is an app shell that shows nothing until its JavaScript runs. `None` on a block page: the block already decides the verdict, so the check is skipped. Consider rendering it in a browser.                       |
+| `is_partial_render`   | The page shows a skeleton over a large hydration payload (`__NEXT_DATA__`, `__NUXT__` and similar). Informational: it does not affect `is_win`, and the data may be all you need. Consider a longer wait in the browser. |
 
 ## What counts as a win
 

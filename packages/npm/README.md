@@ -59,13 +59,13 @@ checkScrapeValidity({
 }
 ```
 
-| Field               | Meaning                                                                                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isWin`             | The response is the page. If `false`, do not store or parse it.                                                                                                                  |
-| `pageStatusSuccess` | The status is below 400, or it is a 404 with a real body.                                                                                                                        |
-| `isBlocked`         | The response is an anti-bot block. See [What counts as a block](#what-counts-as-a-block).                                                                                        |
-| `isJsShell`         | The HTML is an app shell that shows nothing until its JavaScript runs. `null` on a block page: the block already decides the verdict, so the check is skipped.                   |
-| `isPartialRender`   | The page shows a skeleton over a large hydration payload (`__NEXT_DATA__`, `__NUXT__` and similar). Informational: it does not affect `isWin`, and the data may be all you need. |
+| Field               | Meaning                                                                                                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isWin`             | The response is the page. If `false`, do not store or parse it.                                                                                                                                                         |
+| `pageStatusSuccess` | The status is below 400, or it is a 404 with a real body.                                                                                                                                                               |
+| `isBlocked`         | The response is an anti-bot block. See [What counts as a block](#what-counts-as-a-block). Consider retrying from a different IP.                                                                                        |
+| `isJsShell`         | The HTML is an app shell that shows nothing until its JavaScript runs. `null` on a block page: the block already decides the verdict, so the check is skipped. Consider rendering it in a browser.                      |
+| `isPartialRender`   | The page shows a skeleton over a large hydration payload (`__NEXT_DATA__`, `__NUXT__` and similar). Informational: it does not affect `isWin`, and the data may be all you need. Consider a longer wait in the browser. |
 
 ## What counts as a win
 
