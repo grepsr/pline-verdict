@@ -18,10 +18,14 @@ updates:
     groups:
       npm:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       - dependency-name: trafilatura
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # typescript-eslint supports TypeScript below 6.1.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   - package-ecosystem: uv
     directory: /packages/python
@@ -32,5 +36,7 @@ updates:
     groups:
       python:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       - dependency-name: rs-trafilatura
+      - dependency-name: uv-build
