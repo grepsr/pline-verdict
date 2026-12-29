@@ -18,6 +18,7 @@ updates:
     groups:
       npm:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       - dependency-name: trafilatura
       - dependency-name: '@types/node'
@@ -35,6 +36,7 @@ updates:
     groups:
       python:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       - dependency-name: rs-trafilatura
       - dependency-name: uv-build
